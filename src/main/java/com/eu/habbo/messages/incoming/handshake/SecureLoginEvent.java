@@ -123,7 +123,14 @@ public class SecureLoginEvent extends MessageHandler {
                 else if (!this.client.getHabbo().getHabboStats().nux || Emulator.getConfig().getBoolean("retro.style.homeroom") && RoomManager.HOME_ROOM_ID > 0)
                     roomIdToEnter = RoomManager.HOME_ROOM_ID;
 
-                messages.add(new UserHomeRoomComposer(this.client.getHabbo().getHabboInfo().getHomeRoom(), roomIdToEnter).compose());
+                // Habbten RP entra a su propia ciudad (la sala la envía el CMS): nunca a la sala de inicio del hotel clásico
+                int homeRoomToSend = this.client.getHabbo().getHabboInfo().getHomeRoom();
+                if (this.client.getHabbo().isRoleplaySession()) {
+                    roomIdToEnter = 0;
+                    homeRoomToSend = 0;
+                }
+
+                messages.add(new UserHomeRoomComposer(homeRoomToSend, roomIdToEnter).compose());
                 messages.add(new UserEffectsListComposer(habbo, this.client.getHabbo().getInventory().getEffectsComponent().effects.values()).compose());
                 messages.add(new UserClothesComposer(this.client.getHabbo()).compose());
                 messages.add(new NewUserIdentityComposer(habbo).compose());

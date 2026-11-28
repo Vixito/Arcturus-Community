@@ -137,6 +137,7 @@ public class HabboManager {
             try (ResultSet set = statement.executeQuery()) {
                 if (set.next()) {
                     habbo = new Habbo(set);
+                    habbo.setRoleplaySession(com.eu.habbo.habbohotel.rooms.RoleplaySeparation.isRpTicket(sso));
 
                     if (habbo.getHabboInfo().firstVisit) {
                         Emulator.getPluginManager().fireEvent(new UserRegisteredEvent(habbo));

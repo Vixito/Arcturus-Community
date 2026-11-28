@@ -212,7 +212,8 @@ public class RoomManager {
     public List<RoomCategory> roomCategoriesForHabbo(Habbo habbo) {
         List<RoomCategory> categories = new ArrayList<>();
         for (RoomCategory category : this.roomCategories.values()) {
-            if (category.getMinRank() <= habbo.getHabboInfo().getRank().getId())
+            if (category.getMinRank() <= habbo.getHabboInfo().getRank().getId()
+                    && RoleplaySeparation.isRpCategory(category.getId()) == RoleplaySeparation.isRpSession(habbo))
                 categories.add(category);
         }
 
@@ -498,6 +499,16 @@ public class RoomManager {
 
         if (room == null)
             return;
+
+        // Aislamiento hotel clásico <-> Habbten RP: cada cliente solo entra a sus propias salas
+        if (!RoleplaySeparation.canAccess(habbo, room)) {
+            habbo.alert(RoleplaySeparation.deniedMessage(habbo));
+            if (habbo.getHabboInfo().getCurrentRoom() == null) {
+                habbo.getClient().sendResponse(new HotelViewComposer());
+            }
+            habbo.getHabboInfo().setLoadingRoom(0);
+            return;
+        }
 
         if (habbo.getHabboInfo().getLoadingRoom() != 0 && room.getId() != habbo.getHabboInfo().getLoadingRoom()) {
             habbo.getClient().sendResponse(new HotelViewComposer());

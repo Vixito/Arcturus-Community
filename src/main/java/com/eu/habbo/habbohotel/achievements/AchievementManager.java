@@ -76,6 +76,10 @@ public class AchievementManager {
         if (habbo == null)
             return;
 
+        // Los logros del hotel clásico no progresan desde el cliente Habbten RP
+        if (habbo.isRoleplaySession())
+            return;
+
         if (!habbo.isOnline())
             return;
 

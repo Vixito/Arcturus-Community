@@ -46,6 +46,16 @@ public class Habbo implements Runnable {
     private volatile boolean update;
     private volatile boolean disconnected = false;
     private volatile boolean disconnecting = false;
+    private volatile boolean roleplaySession = false;
+
+    /** true cuando el usuario entró desde el cliente Habbten RP (ticket "rp-"). */
+    public boolean isRoleplaySession() {
+        return this.roleplaySession;
+    }
+
+    public void setRoleplaySession(boolean roleplaySession) {
+        this.roleplaySession = roleplaySession;
+    }
 
     public Habbo(ResultSet set) {
         this.client = null;

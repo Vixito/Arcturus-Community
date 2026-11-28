@@ -33,7 +33,7 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
             if (rooms != null) {
                 List<SearchResultList> resultLists = new ArrayList<>();
                 resultLists.add(new SearchResultList(0, view, query, SearchAction.NONE, this.client.getHabbo().getHabboStats().navigatorWindowSettings.getListModeForCategory(view, ListMode.LIST), this.client.getHabbo().getHabboStats().navigatorWindowSettings.getDisplayModeForCategory(view, DisplayMode.VISIBLE), rooms, true, true, DisplayOrder.ACTIVITY, -1));
-                this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists));
+                this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists, this.client.getHabbo()));
                 return;
             }
         }
@@ -72,7 +72,7 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
                 resultLists = toQueryResults(resultLists);
             }
 
-            this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists));
+            this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists, this.client.getHabbo()));
             return;
         }
 
@@ -91,7 +91,7 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
             List<SearchResultList> resultLists = new ArrayList<>(filter.getResult(this.client.getHabbo(), field, part, category != null ? category.getId() : -1));
             filter.filter(field.field, part, resultLists);
             resultLists = toQueryResults(resultLists);
-            this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists));
+            this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists, this.client.getHabbo()));
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);
         }
@@ -104,7 +104,7 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
             filter.filter(field.field, part, resultLists);
 
             Collections.sort(resultLists);
-            this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists));
+            this.client.sendResponse(new NewNavigatorSearchResultsComposer(view, query, resultLists, this.client.getHabbo()));
         }
         catch (Exception e)
         {

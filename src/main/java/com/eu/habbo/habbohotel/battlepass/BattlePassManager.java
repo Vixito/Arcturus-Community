@@ -55,6 +55,11 @@ public class BattlePassManager {
             return;
         }
 
+        // El pase de batalla es exclusivo del hotel clásico: la actividad en Habbten RP no cuenta
+        if (habbo.isRoleplaySession()) {
+            return;
+        }
+
         List<BattlePassMission> targetMissions = this.missionsByType.get(missionType);
         if (targetMissions == null || targetMissions.isEmpty()) {
             return;

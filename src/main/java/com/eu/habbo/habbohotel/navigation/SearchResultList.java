@@ -1,7 +1,9 @@
 package com.eu.habbo.habbohotel.navigation;
 
 import com.eu.habbo.habbohotel.rooms.Room;
+import com.eu.habbo.habbohotel.rooms.RoleplaySeparation;
 import com.eu.habbo.habbohotel.rooms.RoomState;
+import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.messages.ISerialize;
 import com.eu.habbo.messages.ServerMessage;
 
@@ -36,8 +38,30 @@ public class SearchResultList implements ISerialize, Comparable<SearchResultList
         this.categoryOrder = categoryOrder;
     }
 
+    /**
+     * true si la lista tenía salas pero ninguna es visible para el cliente de `viewer`
+     * (hotel clásico <-> Habbten RP). Estas listas se omiten por completo del resultado.
+     */
+    public boolean isEmptiedByRoleplayFilter(Habbo viewer) {
+        if (viewer == null) return false;
+
+        synchronized (this.rooms) {
+            if (this.rooms.isEmpty()) return false;
+
+            for (Room room : this.rooms) {
+                if (RoleplaySeparation.canAccess(viewer, room)) return false;
+            }
+
+            return true;
+        }
+    }
+
     @Override
     public void serialize(ServerMessage message) {
+        this.serialize(message, null);
+    }
+
+    public void serialize(ServerMessage message, Habbo viewer) {
         message.appendString(this.code); //Search Code
         message.appendString(this.query); //Text
         message.appendInt(this.action.type); //Action Allowed (0 (Nothing), 1 (More Results), 2 (Go Back))
@@ -45,21 +69,23 @@ public class SearchResultList implements ISerialize, Comparable<SearchResultList
         message.appendInt(this.mode.type); //Display Mode (0 (List), 1 (Thumbnails), 2 (Thumbnail no choice))
 
         synchronized (this.rooms) {
-            if (!this.showInvisible) {
-                List<Room> toRemove = new ArrayList<>();
-                for (Room room : this.rooms) {
-                    if (room.getState() == RoomState.INVISIBLE) {
-                        toRemove.add(room);
-                    }
+            // Copia local: el filtro por cliente (clásico/RP) nunca debe alterar listas compartidas
+            List<Room> visible = new ArrayList<>(this.rooms);
+
+            List<Room> toRemove = new ArrayList<>();
+            for (Room room : visible) {
+                if (!this.showInvisible && room.getState() == RoomState.INVISIBLE) {
+                    toRemove.add(room);
+                } else if (viewer != null && !RoleplaySeparation.canAccess(viewer, room)) {
+                    toRemove.add(room);
                 }
-
-                this.rooms.removeAll(toRemove);
             }
+            visible.removeAll(toRemove);
 
-            message.appendInt(this.rooms.size());
+            message.appendInt(visible.size());
 
-            Collections.sort(this.rooms);
-            for (Room room : this.rooms) {
+            Collections.sort(visible);
+            for (Room room : visible) {
                 room.serialize(message);
             }
         }
