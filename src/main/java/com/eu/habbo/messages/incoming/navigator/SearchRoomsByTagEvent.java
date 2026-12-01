@@ -9,6 +9,6 @@ public class SearchRoomsByTagEvent extends MessageHandler {
     public void handle() throws Exception {
         String tag = this.packet.readString();
 
-        this.client.sendResponse(new PrivateRoomsComposer(Emulator.getGameEnvironment().getRoomManager().getRoomsWithTag(tag)));
+        this.client.sendResponse(new PrivateRoomsComposer(Emulator.getGameEnvironment().getRoomManager().getRoomsWithTag(tag), this.client.getHabbo()));
     }
 }

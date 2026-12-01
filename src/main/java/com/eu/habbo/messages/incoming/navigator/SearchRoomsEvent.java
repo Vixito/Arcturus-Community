@@ -3,6 +3,7 @@ package com.eu.habbo.messages.incoming.navigator;
 import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.permissions.Rank;
 import com.eu.habbo.habbohotel.rooms.Room;
+import com.eu.habbo.habbohotel.rooms.RoleplaySeparation;
 import com.eu.habbo.messages.ServerMessage;
 import com.eu.habbo.messages.incoming.MessageHandler;
 import com.eu.habbo.messages.outgoing.navigator.PrivateRoomsComposer;
@@ -20,11 +21,12 @@ public class SearchRoomsEvent extends MessageHandler {
 
         String prefix = "";
         String query = name;
+        String cacheKey = (RoleplaySeparation.isRpSession(this.client.getHabbo()) ? "rp\t" : "classic\t") + (name + "\t" + query).toLowerCase();
         ArrayList<Room> rooms;
 
         ServerMessage message = null;
         if (cachedResults.containsKey(this.client.getHabbo().getHabboInfo().getRank())) {
-            message = cachedResults.get(this.client.getHabbo().getHabboInfo().getRank()).get((name + "\t" + query).toLowerCase());
+            message = cachedResults.get(this.client.getHabbo().getHabboInfo().getRank()).get(cacheKey);
         } else {
             cachedResults.put(this.client.getHabbo().getHabboInfo().getRank(), new THashMap<>());
         }
@@ -46,14 +48,14 @@ public class SearchRoomsEvent extends MessageHandler {
                 rooms = Emulator.getGameEnvironment().getRoomManager().getRoomsWithName(name);
             }
 
-            message = new PrivateRoomsComposer(rooms).compose();
+            message = new PrivateRoomsComposer(rooms, this.client.getHabbo()).compose();
             THashMap<String, ServerMessage> map = cachedResults.get(this.client.getHabbo().getHabboInfo().getRank());
 
             if (map == null) {
                 map = new THashMap<>(1);
             }
 
-            map.put((name + "\t" + query).toLowerCase(), message);
+            map.put(cacheKey, message);
             cachedResults.put(this.client.getHabbo().getHabboInfo().getRank(), map);
 
             NavigatorSearchResultEvent event = new NavigatorSearchResultEvent(this.client.getHabbo(), prefix, query, rooms);

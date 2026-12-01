@@ -7,6 +7,6 @@ import com.eu.habbo.messages.outgoing.navigator.PrivateRoomsComposer;
 public class RequestHighestScoreRoomsEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
-        this.client.sendResponse(new PrivateRoomsComposer(Emulator.getGameEnvironment().getRoomManager().getRoomsByScore()));
+        this.client.sendResponse(new PrivateRoomsComposer(Emulator.getGameEnvironment().getRoomManager().getRoomsByScore(), this.client.getHabbo()));
     }
 }
