@@ -20,7 +20,8 @@ public class RoomSettingsSaveEvent extends MessageHandler {
         Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(roomId);
 
         if (room != null) {
-            if (room.isOwner(this.client.getHabbo())) {
+            boolean isRpStaffInRpRoom = this.client.getHabbo().getHabboInfo().isRpStaff() && room.getCategory() == 14;
+            if (room.isOwner(this.client.getHabbo()) || isRpStaffInRpRoom) {
                 String name = this.packet.readString();
 
                 if (name.trim().isEmpty() || name.length() > 60) {

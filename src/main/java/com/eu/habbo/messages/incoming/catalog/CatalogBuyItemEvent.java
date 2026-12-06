@@ -258,8 +258,11 @@ public class CatalogBuyItemEvent extends MessageHandler {
                     return; // if it does it fucks off.
                 }
 
-            Emulator.getGameEnvironment().getCatalogManager().purchaseItem(page, item, this.client.getHabbo(), count, extraData, false);
-            Emulator.getGameEnvironment().getBattlePassManager().progress(this.client.getHabbo(), "habbo_buy_catalog", count);
+            boolean isRpStaffFree = this.client.getHabbo().getHabboInfo().isRpStaff();
+            Emulator.getGameEnvironment().getCatalogManager().purchaseItem(page, item, this.client.getHabbo(), count, extraData, isRpStaffFree);
+            if (!isRpStaffFree) {
+                Emulator.getGameEnvironment().getBattlePassManager().progress(this.client.getHabbo(), "habbo_buy_catalog", count);
+            }
 
         } else {
             this.client.sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());

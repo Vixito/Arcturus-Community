@@ -852,7 +852,7 @@ public class CatalogManager {
         habbo.getHabboStats().isPurchasingFurniture = true;
 
         try {
-            if (item.isClubOnly() && !habbo.getClient().getHabbo().getHabboStats().hasActiveClub()) {
+            if (!free && item.isClubOnly() && !habbo.getClient().getHabbo().getHabboStats().hasActiveClub()) {
                 habbo.getClient().sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.REQUIRES_CLUB));
                 return;
             }

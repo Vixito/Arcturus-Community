@@ -20,17 +20,18 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
-        if (!this.client.getHabbo().hasPermission(Permission.ACC_FLOORPLAN_EDITOR)) {
-            this.client.sendResponse(new GenericAlertComposer(Emulator.getTexts().getValue("floorplan.permission")));
-            return;
-        }
-
         Room room = this.client.getHabbo().getHabboInfo().getCurrentRoom();
 
         if (room == null)
             return;
 
-        if (room.getOwnerId() == this.client.getHabbo().getHabboInfo().getId() || this.client.getHabbo().hasPermission(Permission.ACC_ANYROOMOWNER)) {
+        boolean isRpStaffInRpRoom = this.client.getHabbo().getHabboInfo().isRpStaff() && room.getCategory() == 14;
+        if (!isRpStaffInRpRoom && !this.client.getHabbo().hasPermission(Permission.ACC_FLOORPLAN_EDITOR)) {
+            this.client.sendResponse(new GenericAlertComposer(Emulator.getTexts().getValue("floorplan.permission")));
+            return;
+        }
+
+        if (room.getOwnerId() == this.client.getHabbo().getHabboInfo().getId() || this.client.getHabbo().hasPermission(Permission.ACC_ANYROOMOWNER) || isRpStaffInRpRoom) {
             StringJoiner errors = new StringJoiner("<br />");
             String map = this.packet.readString();
             map = map.replace("X", "x");

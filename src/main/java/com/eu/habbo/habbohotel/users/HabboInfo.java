@@ -56,6 +56,7 @@ public class HabboInfo implements Runnable {
     private String photoJSON;
     private int webPublishTimestamp;
     private String machineID;
+    private String accountType = "classic";
     private List<NavigatorSavedSearch> savedSearches = new ArrayList<>();
     private List<MessengerCategory> messengerCategories = new ArrayList<>();
 
@@ -83,6 +84,14 @@ public class HabboInfo implements Runnable {
             this.homeRoom = set.getInt("home_room");
             this.lastOnline = set.getInt("last_online");
             this.machineID = set.getString("machine_id");
+            try {
+                String acct = set.getString("account_type");
+                if (acct != null && !acct.isEmpty()) {
+                    this.accountType = acct;
+                }
+            } catch (SQLException ignored) {
+                this.accountType = "classic";
+            }
             this.online = false;
             this.currentRoom = null;
         } catch (SQLException e) {
@@ -514,6 +523,14 @@ public class HabboInfo implements Runnable {
 
     public void setPhotoJSON(String photoJSON) {
         this.photoJSON = photoJSON;
+    }
+
+    public String getAccountType() {
+        return this.accountType != null ? this.accountType : "classic";
+    }
+
+    public boolean isRpStaff() {
+        return "rp".equalsIgnoreCase(this.getAccountType()) && this.rank != null && this.rank.getId() >= 5;
     }
 
     public int getWebPublishTimestamp() {

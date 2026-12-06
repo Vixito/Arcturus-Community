@@ -67,6 +67,8 @@ public class RCONServer extends Server {
         this.addRCONMessage("reloaduserpermissions", ReloadUserPermissions.class);
         this.addRCONMessage("removeitems", RemoveItems.class);
         this.addRCONMessage("syncroombackup", SyncRoomBackup.class);
+        this.addRCONMessage("updateroompaint", UpdateRoomPaint.class);
+        this.addRCONMessage("rpaction", RpAction.class);
 
         Collections.addAll(this.allowedAdresses, Emulator.getConfig().getValue("rcon.allowed", "127.0.0.1").split(";"));
     }
