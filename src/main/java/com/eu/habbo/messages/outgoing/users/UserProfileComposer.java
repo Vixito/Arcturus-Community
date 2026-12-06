@@ -109,7 +109,9 @@ public class UserProfileComposer extends MessageComposer {
             this.response.appendBoolean(guild.getOwnerId() == this.habboInfo.getId());
         }
 
-        this.response.appendInt(Emulator.getIntUnixTimestamp() - this.habboInfo.getLastOnline()); //Secs ago.
+        int lastOnline = this.habboInfo.getLastOnline();
+        int secsAgo = (lastOnline > 0) ? Math.max(0, Emulator.getIntUnixTimestamp() - lastOnline) : 0;
+        this.response.appendInt(secsAgo); //Secs ago.
         this.response.appendBoolean(true);
 
         return this.response;
