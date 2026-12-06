@@ -74,6 +74,9 @@ public class InteractionVendingMachine extends HabboItem {
     }
 
     private void useVendingMachine(GameClient client, Room room, RoomUnit unit) {
+        if (room != null && RoleplaySeparation.isRpRoom(room)) {
+            return;
+        }
         this.setExtradata("1");
         room.updateItem(this);
 
@@ -101,12 +104,19 @@ public class InteractionVendingMachine extends HabboItem {
     }
 
     public void giveVendingMachineItem(Room room, RoomUnit unit) {
+        if (room != null && RoleplaySeparation.isRpRoom(room)) {
+            return;
+        }
         Emulator.getThreading().run(new RoomUnitGiveHanditem(unit, room, this.getBaseItem().getRandomVendingItem()));
     }
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
         if (client == null) {
+            return;
+        }
+
+        if (room != null && RoleplaySeparation.isRpRoom(room)) {
             return;
         }
 
