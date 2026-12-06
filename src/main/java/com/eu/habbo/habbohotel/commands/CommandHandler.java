@@ -105,8 +105,6 @@ public class CommandHandler {
                                                 Emulator.getGameEnvironment().getBattlePassManager().progress(gameClient.getHabbo(), "habbo_command_slap");
                                             } else if (command instanceof KillCommand) {
                                                 Emulator.getGameEnvironment().getBattlePassManager().progress(gameClient.getHabbo(), "habbo_command_kill");
-                                            } else if (command instanceof EmptyInventoryCommand) {
-                                                Emulator.getGameEnvironment().getBattlePassManager().progress(gameClient.getHabbo(), "habbo_command_empty");
                                             }
                                         }
                                     } catch (Exception e) {

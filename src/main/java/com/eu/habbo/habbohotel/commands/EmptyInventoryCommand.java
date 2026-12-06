@@ -48,6 +48,7 @@ public class EmptyInventoryCommand extends Command {
                 
 
                 gameClient.getHabbo().whisper(Emulator.getTexts().getValue("commands.succes.cmd_empty.cleared").replace("%username%", habbo.getHabboInfo().getUsername()), RoomChatMessageBubbles.ALERT);
+                Emulator.getGameEnvironment().getBattlePassManager().progress(gameClient.getHabbo(), "habbo_command_empty");
             } else {
                 gameClient.getHabbo().whisper(Emulator.getTexts().getValue("commands.error.cmd_empty"), RoomChatMessageBubbles.ALERT);
             }
