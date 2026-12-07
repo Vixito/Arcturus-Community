@@ -229,6 +229,9 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
     }
 
     public boolean forceRotation() {
+        if (this.getBaseItem() != null && "olympics_c16_bbeam".equalsIgnoreCase(this.getBaseItem().getName())) {
+            return false;
+        }
         return Emulator.getConfig().getBoolean("hotel.furni.gym.forcerot." + this.getBaseItem().getName(), true);
     }
 

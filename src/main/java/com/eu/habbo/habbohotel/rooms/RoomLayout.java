@@ -304,8 +304,9 @@ public class RoomLayout {
                 }
 
                 double height = currentAdj.getStackHeight() - current.getStackHeight();
+                double maxStepUp = this.getMaxStepHeightForTile(currentAdj);
 
-                if ((!ALLOW_FALLING && height < -MAXIMUM_STEP_HEIGHT) || (currentAdj.state == RoomTileState.OPEN && height > MAXIMUM_STEP_HEIGHT)) {
+                if ((!ALLOW_FALLING && height < -MAXIMUM_STEP_HEIGHT) || (currentAdj.state == RoomTileState.OPEN && height > maxStepUp)) {
                     closedList.add(currentAdj);
                     openList.remove(currentAdj);
                     continue;
@@ -484,6 +485,20 @@ public class RoomLayout {
         }
         adj.removeIf(t -> this.isBlockedByChangingBooth(node, t));
         return adj;
+    }
+
+    public double getMaxStepHeightForTile(RoomTile tile) {
+        if (this.room != null && tile != null) {
+            THashSet<HabboItem> items = this.room.getItemsAt(tile);
+            if (items != null) {
+                for (HabboItem item : items) {
+                    if (item instanceof com.eu.habbo.habbohotel.items.interactions.InteractionGymEquipment) {
+                        return 2.0;
+                    }
+                }
+            }
+        }
+        return MAXIMUM_STEP_HEIGHT;
     }
 
     public boolean isBlockedByChangingBooth(RoomTile from, RoomTile to) {
