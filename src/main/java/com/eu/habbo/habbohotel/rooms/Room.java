@@ -1290,6 +1290,15 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                     if (this.cycleRoomUnit(habbo.getRoomUnit(), RoomUnitType.USER)) {
                         updatedUnit.add(habbo.getRoomUnit());
                     }
+
+                    // Descanso realista en modo RP al estar acostado en cama (LAY) o sentado en silla/sofá (SIT)
+                    if (habbo.isRoleplaySession() && !habbo.getRoomUnit().isWalking()) {
+                        if (habbo.getRoomUnit().hasStatus(RoomUnitStatus.LAY)) {
+                            RoleplaySeparation.processRestTick(habbo, true);
+                        } else if (habbo.getRoomUnit().hasStatus(RoomUnitStatus.SIT)) {
+                            RoleplaySeparation.processRestTick(habbo, false);
+                        }
+                    }
                 }
 
                 if (!toKick.isEmpty()) {

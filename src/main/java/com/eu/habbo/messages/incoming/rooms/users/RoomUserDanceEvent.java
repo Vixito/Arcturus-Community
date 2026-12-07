@@ -40,6 +40,21 @@ public class RoomUserDanceEvent extends MessageHandler {
                     }
                 }
 
+                if (danceId > 0 && habbo.isRoleplaySession()) {
+                    com.eu.habbo.habbohotel.rooms.RoleplaySeparation.RpCharState st =
+                        com.eu.habbo.habbohotel.rooms.RoleplaySeparation.getCharacterState(habbo.getHabboInfo().getId());
+                    if (st != null) {
+                        if (st.isCuffed()) {
+                            habbo.whisper("No puedes bailar estando esposado.", com.eu.habbo.habbohotel.rooms.RoomChatMessageBubbles.ALERT);
+                            return;
+                        }
+                        if (st.energy < 5) {
+                            habbo.whisper("Estás demasiado agotado para bailar (" + st.energy + " de Energía). Descansa o come algo.", com.eu.habbo.habbohotel.rooms.RoomChatMessageBubbles.ALERT);
+                            return;
+                        }
+                    }
+                }
+
                 this.client.getHabbo().getHabboInfo().getCurrentRoom().dance(habbo, DanceType.values()[danceId]);
                 if (danceId > 0) {
                     WiredHandler.handle(WiredTriggerType.USER_PERFORMS_ACTION, habbo.getRoomUnit(), this.client.getHabbo().getHabboInfo().getCurrentRoom(), new Object[]{ 8 });

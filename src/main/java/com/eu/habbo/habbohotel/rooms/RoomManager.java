@@ -510,6 +510,44 @@ public class RoomManager {
             return;
         }
 
+        // Validaciones físicas RP en cambios manuales de sala (navegador / puerta)
+        if (!overrideChecks && habbo.isRoleplaySession()) {
+            Room currentRoom = habbo.getHabboInfo().getCurrentRoom();
+            if (currentRoom != null && currentRoom.getId() != room.getId()) {
+                RoleplaySeparation.RpCharState st = RoleplaySeparation.getCharacterState(habbo.getHabboInfo().getId());
+                if (st != null) {
+                    int prisonRid = RoleplaySeparation.getCityRoomId("prison");
+                    int hospitalRid = RoleplaySeparation.getCityRoomId("hospital");
+                    int mallRid = RoleplaySeparation.getCityRoomId("mall");
+                    int mallVipRid = RoleplaySeparation.getCityRoomId("mall_vip");
+
+                    if (st.isCuffed()) {
+                        habbo.whisper("Estás esposado y no puedes salir de esta sala.", RoomChatMessageBubbles.ALERT);
+                        habbo.getHabboInfo().setLoadingRoom(0);
+                        return;
+                    }
+                    if (st.isJailed() && prisonRid > 0 && room.getId() != prisonRid) {
+                        habbo.whisper("Debes cumplir tu condena en la Prisión antes de salir.", RoomChatMessageBubbles.ALERT);
+                        habbo.getHabboInfo().setLoadingRoom(0);
+                        return;
+                    }
+                    if (st.isHospitalized() && hospitalRid > 0 && room.getId() != hospitalRid) {
+                        habbo.whisper("Debes permanecer en el Hospital Central hasta recibir el alta.", RoomChatMessageBubbles.ALERT);
+                        habbo.getHabboInfo().setLoadingRoom(0);
+                        return;
+                    }
+                    boolean isSameMallBuilding = (mallRid > 0 && mallVipRid > 0)
+                        && ((currentRoom.getId() == mallRid && room.getId() == mallVipRid) || (currentRoom.getId() == mallVipRid && room.getId() == mallRid));
+                    boolean isEmergencyHospital = (hospitalRid > 0 && room.getId() == hospitalRid);
+                    if (!st.hasVehicle() && st.energy < 8 && !isSameMallBuilding && !isEmergencyHospital) {
+                        habbo.whisper("No tienes suficiente energía (" + st.energy + "/8) para ir a otra sala a pie. Descansa en una cama o sillón, come/bebe algo o usa tu vehículo.", RoomChatMessageBubbles.ALERT);
+                        habbo.getHabboInfo().setLoadingRoom(0);
+                        return;
+                    }
+                }
+            }
+        }
+
         if (habbo.getHabboInfo().getLoadingRoom() != 0 && room.getId() != habbo.getHabboInfo().getLoadingRoom()) {
             habbo.getClient().sendResponse(new HotelViewComposer());
             habbo.getHabboInfo().setLoadingRoom(0);

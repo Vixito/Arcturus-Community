@@ -8,6 +8,7 @@ import com.eu.habbo.habbohotel.items.Item;
 import com.eu.habbo.habbohotel.rooms.*;
 import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.habbohotel.users.HabboGender;
+import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.messages.outgoing.rooms.users.RoomUserStatusComposer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +22,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class InteractionGymEquipment extends InteractionEffectTile implements ICycleable {
     private static final Logger LOGGER = LoggerFactory.getLogger(InteractionGymEquipment.class);
     private static final ConcurrentHashMap<Integer, Long> RP_GYM_LAST_TICK = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Long> RP_GYM_LAST_WARN = new ConcurrentHashMap<>();
     private static final long RP_GYM_COOLDOWN_MS = 18000L;
+    private static final long RP_GYM_WARN_COOLDOWN_MS = 3000L;
     private static final int RP_GYM_ENERGY_COST = 6;
 
     private int startTime = 0;
@@ -41,6 +44,53 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
         RoomUnit occupant = this.getCurrentRoomUnit(room);
         if (occupant == null || occupant.getCurrentLocation() == null) return false;
         return occupant.getX() == this.getX() && occupant.getY() == this.getY();
+    }
+
+    private void warnRpUser(Habbo habbo, String msg) {
+        if (habbo == null || !habbo.isOnline()) return;
+        int uid = habbo.getHabboInfo().getId();
+        long now = System.currentTimeMillis();
+        Long last = RP_GYM_LAST_WARN.get(uid);
+        if (last != null && (now - last) < RP_GYM_WARN_COOLDOWN_MS) return;
+        RP_GYM_LAST_WARN.put(uid, now);
+        habbo.whisper(msg, RoomChatMessageBubbles.ALERT);
+    }
+
+    private void stepOffMachine(Room room, RoomUnit unit, Object[] walkArgs) {
+        if (room == null || room.getLayout() == null || unit == null) return;
+        RoomTile fallback = null;
+        if (walkArgs != null && walkArgs.length >= 1 && walkArgs[0] instanceof RoomTile) {
+            RoomTile prev = (RoomTile) walkArgs[0];
+            if ((prev.x != this.getX() || prev.y != this.getY()) && prev.isWalkable()) {
+                fallback = prev;
+            }
+        }
+        if (fallback == null) {
+            RoomTile front = HabboItem.getSquareInFront(room.getLayout(), this);
+            if (front != null && (front.state == RoomTileState.OPEN || front.state == RoomTileState.SIT)) {
+                fallback = front;
+            }
+        }
+        if (fallback == null) {
+            for (int dx = -1; dx <= 1 && fallback == null; dx++) {
+                for (int dy = -1; dy <= 1 && fallback == null; dy++) {
+                    if (dx == 0 && dy == 0) continue;
+                    RoomTile t = room.getLayout().getTile((short) (this.getX() + dx), (short) (this.getY() + dy));
+                    if (t != null && (t.state == RoomTileState.OPEN || t.state == RoomTileState.SIT) && !t.hasUnits()) {
+                        fallback = t;
+                    }
+                }
+            }
+        }
+        if (fallback != null) {
+            final RoomTile target = fallback;
+            Emulator.getThreading().run(() -> {
+                if (unit.getRoom() == room && unit.getX() == this.getX() && unit.getY() == this.getY()) {
+                    unit.canRotate = true;
+                    unit.setGoalLocation(target);
+                }
+            }, 120);
+        }
     }
 
     @Override
@@ -66,6 +116,48 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
 
     @Override
     public void onWalkOn(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
+        // En modo RP validar estado físico y energía ANTES de encender la máquina o aplicar el efecto
+        if (roomUnit.getRoomUnitType() == RoomUnitType.USER) {
+            Habbo habbo = room.getHabbo(roomUnit);
+            if (habbo != null && habbo.isRoleplaySession()) {
+                RoleplaySeparation.RpCharState st = RoleplaySeparation.getCharacterState(habbo.getHabboInfo().getId());
+                if (st != null) {
+                    if (st.isCuffed()) {
+                        room.giveEffect(habbo, 0, -1);
+                        this.setExtradata("0");
+                        room.updateItemState(this);
+                        this.warnRpUser(habbo, "No puedes usar máquinas de gimnasio estando esposado.");
+                        this.stepOffMachine(room, roomUnit, objects);
+                        return;
+                    }
+                    if (st.isJailed()) {
+                        room.giveEffect(habbo, 0, -1);
+                        this.setExtradata("0");
+                        room.updateItemState(this);
+                        this.warnRpUser(habbo, "No puedes entrenar en máquinas mientras cumples condena.");
+                        this.stepOffMachine(room, roomUnit, objects);
+                        return;
+                    }
+                    if (st.isHospitalized()) {
+                        room.giveEffect(habbo, 0, -1);
+                        this.setExtradata("0");
+                        room.updateItemState(this);
+                        this.warnRpUser(habbo, "Estás recuperándote en el Hospital; no puedes hacer ejercicio todavía.");
+                        this.stepOffMachine(room, roomUnit, objects);
+                        return;
+                    }
+                    if (st.energy < RP_GYM_ENERGY_COST) {
+                        room.giveEffect(habbo, 0, -1);
+                        this.setExtradata("0");
+                        room.updateItemState(this);
+                        this.warnRpUser(habbo, "Estás agotado (" + st.energy + "/" + RP_GYM_ENERGY_COST + " de Energía) para entrenar. Descansa en una cama o sillón, o come/bebe algo.");
+                        this.stepOffMachine(room, roomUnit, objects);
+                        return;
+                    }
+                }
+            }
+        }
+
         super.onWalkOn(roomUnit, room, objects);
 
         if (this.forceRotation()) {
@@ -97,7 +189,7 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
 
                 // En modo RP aplicar entrenamiento real al personaje al subir a la máquina
                 if (habbo.isRoleplaySession()) {
-                    this.applyRpGymWorkout(habbo, fxId);
+                    this.applyRpGymWorkout(room, habbo, roomUnit, fxId);
                 }
             }
         }
@@ -150,13 +242,13 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
                     int fxId = habbo.getHabboInfo().getGender().equals(HabboGender.M)
                         ? this.getBaseItem().getEffectM()
                         : this.getBaseItem().getEffectF();
-                    this.applyRpGymWorkout(habbo, fxId);
+                    this.applyRpGymWorkout(room, habbo, habbo.getRoomUnit(), fxId);
                 }
             }
         }
     }
 
-    private void applyRpGymWorkout(final Habbo habbo, final int effectId) {
+    private void applyRpGymWorkout(final Room room, final Habbo habbo, final RoomUnit unit, final int effectId) {
         if (habbo == null || !habbo.isRoleplaySession()) return;
         final int userId = habbo.getHabboInfo().getId();
         final long nowMs = System.currentTimeMillis();
@@ -187,7 +279,13 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
                 }
 
                 if (energy < RP_GYM_ENERGY_COST) {
-                    habbo.talk("*está sin energía suficiente para entrenar en " + furniLabel + "*", RoomChatMessageBubbles.getBubble(33));
+                    if (room != null && unit != null) {
+                        room.giveEffect(habbo, 0, -1);
+                        unit.canRotate = true;
+                        this.reset(room);
+                        this.stepOffMachine(room, unit, null);
+                    }
+                    this.warnRpUser(habbo, "Te quedaste sin energía para seguir entrenando. Descansa en una cama o sillón, o come/bebe algo.");
                     return;
                 }
 
