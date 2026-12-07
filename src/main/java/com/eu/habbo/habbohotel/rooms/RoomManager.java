@@ -516,10 +516,10 @@ public class RoomManager {
             if (currentRoom != null && currentRoom.getId() != room.getId()) {
                 RoleplaySeparation.RpCharState st = RoleplaySeparation.getCharacterState(habbo.getHabboInfo().getId());
                 if (st != null) {
-                    int prisonRid = RoleplaySeparation.getCityRoomId("prison");
+                    int prisonRid = RoleplaySeparation.getCityRoomId("police_hq");
                     int hospitalRid = RoleplaySeparation.getCityRoomId("hospital");
-                    int mallRid = RoleplaySeparation.getCityRoomId("mall");
-                    int mallVipRid = RoleplaySeparation.getCityRoomId("mall_vip");
+                    int mallRid = RoleplaySeparation.getCityRoomId("shopping_mall");
+                    int mallVipRid = RoleplaySeparation.getCityRoomId("luxury_gallery");
 
                     if (st.isCuffed()) {
                         habbo.whisper("Estás esposado y no puedes salir de esta sala.", RoomChatMessageBubbles.ALERT);
