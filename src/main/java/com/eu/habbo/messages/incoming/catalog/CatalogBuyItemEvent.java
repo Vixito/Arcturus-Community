@@ -34,7 +34,11 @@ public class CatalogBuyItemEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
-        if (this.client.getHabbo() != null && this.client.getHabbo().isRoleplaySession()) {
+        boolean isRpStaff = this.client.getHabbo() != null && (this.client.getHabbo().getHabboInfo().isRpStaff()
+            || (this.client.getHabbo().isRoleplaySession()
+                && this.client.getHabbo().getHabboInfo().getRank() != null
+                && this.client.getHabbo().getHabboInfo().getRank().getId() >= 5));
+        if (this.client.getHabbo() != null && this.client.getHabbo().isRoleplaySession() && !isRpStaff) {
             this.client.sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
             this.client.getHabbo().whisper("En Ciudad Habbten RP las compras se realizan en las tiendas físicas y el Centro Comercial.", com.eu.habbo.habbohotel.rooms.RoomChatMessageBubbles.ALERT);
             return;
@@ -263,7 +267,7 @@ public class CatalogBuyItemEvent extends MessageHandler {
                     return; // if it does it fucks off.
                 }
 
-            boolean isRpStaffFree = this.client.getHabbo().getHabboInfo().isRpStaff();
+            boolean isRpStaffFree = isRpStaff;
             Emulator.getGameEnvironment().getCatalogManager().purchaseItem(page, item, this.client.getHabbo(), count, extraData, isRpStaffFree);
             if (!isRpStaffFree) {
                 Emulator.getGameEnvironment().getBattlePassManager().progress(this.client.getHabbo(), "habbo_buy_catalog", count);

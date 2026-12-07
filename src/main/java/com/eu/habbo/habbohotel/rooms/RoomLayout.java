@@ -1,6 +1,7 @@
 package com.eu.habbo.habbohotel.rooms;
 
 import com.eu.habbo.Emulator;
+import com.eu.habbo.habbohotel.users.HabboItem;
 import gnu.trove.set.hash.THashSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -481,7 +482,43 @@ public class RoomLayout {
                 }
             }
         }
+        adj.removeIf(t -> this.isBlockedByChangingBooth(node, t));
         return adj;
+    }
+
+    public boolean isBlockedByChangingBooth(RoomTile from, RoomTile to) {
+        if (this.room == null || from == null || to == null) return false;
+
+        THashSet<HabboItem> toItems = this.room.getItemsAt(to);
+        if (toItems != null) {
+            for (HabboItem item : toItems) {
+                if (item != null && item.getBaseItem() != null && item.getBaseItem().getName() != null
+                        && item.getBaseItem().getName().startsWith("boutique_changing")) {
+                    if ("1".equals(item.getExtradata())) {
+                        return true;
+                    }
+                    RoomTile front = this.getTileInFront(to, item.getRotation());
+                    if (front == null || from.x != front.x || from.y != front.y) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        THashSet<HabboItem> fromItems = this.room.getItemsAt(from);
+        if (fromItems != null) {
+            for (HabboItem item : fromItems) {
+                if (item != null && item.getBaseItem() != null && item.getBaseItem().getName() != null
+                        && item.getBaseItem().getName().startsWith("boutique_changing")) {
+                    RoomTile front = this.getTileInFront(from, item.getRotation());
+                    if (front == null || to.x != front.x || to.y != front.y) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private boolean canWalkOn(RoomTile tile, RoomUnit unit) {

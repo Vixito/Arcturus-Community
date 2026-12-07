@@ -39,11 +39,21 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
         super(id, userId, item, extradata, limitedStack, limitedSells);
     }
 
+    private java.awt.Rectangle getFootprintRect() {
+        return RoomLayout.getRectangle(
+            this.getX(),
+            this.getY(),
+            this.getBaseItem().getWidth(),
+            this.getBaseItem().getLength(),
+            this.getRotation()
+        );
+    }
+
     private boolean isOccupantStillPresent(Room room) {
         if (this.roomUnitId == -1 || room == null) return false;
         RoomUnit occupant = this.getCurrentRoomUnit(room);
         if (occupant == null || occupant.getCurrentLocation() == null) return false;
-        return occupant.getX() == this.getX() && occupant.getY() == this.getY();
+        return this.getFootprintRect().contains(occupant.getX(), occupant.getY());
     }
 
     private void warnRpUser(Habbo habbo, String msg) {
@@ -59,9 +69,10 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
     private void stepOffMachine(Room room, RoomUnit unit, Object[] walkArgs) {
         if (room == null || room.getLayout() == null || unit == null) return;
         RoomTile fallback = null;
+        java.awt.Rectangle rect = this.getFootprintRect();
         if (walkArgs != null && walkArgs.length >= 1 && walkArgs[0] instanceof RoomTile) {
             RoomTile prev = (RoomTile) walkArgs[0];
-            if ((prev.x != this.getX() || prev.y != this.getY()) && prev.isWalkable()) {
+            if (!rect.contains(prev.x, prev.y) && prev.isWalkable()) {
                 fallback = prev;
             }
         }
@@ -85,7 +96,7 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
         if (fallback != null) {
             final RoomTile target = fallback;
             Emulator.getThreading().run(() -> {
-                if (unit.getRoom() == room && unit.getX() == this.getX() && unit.getY() == this.getY()) {
+                if (unit.getRoom() == room && this.getFootprintRect().contains(unit.getX(), unit.getY())) {
                     unit.canRotate = true;
                     unit.setGoalLocation(target);
                 }
@@ -197,6 +208,12 @@ public class InteractionGymEquipment extends InteractionEffectTile implements IC
 
     @Override
     public void onWalkOff(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
+        if (objects != null && objects.length >= 2 && objects[1] instanceof RoomTile) {
+            RoomTile nextTile = (RoomTile) objects[1];
+            if (this.getFootprintRect().contains(nextTile.x, nextTile.y)) {
+                return;
+            }
+        }
         super.onWalkOff(roomUnit, room, objects);
         room.giveEffect(roomUnit, 0, -1);
 

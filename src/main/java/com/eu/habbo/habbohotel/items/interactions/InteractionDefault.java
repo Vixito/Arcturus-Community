@@ -137,6 +137,14 @@ public class InteractionDefault extends HabboItem {
     public void onWalkOff(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
         super.onWalkOff(roomUnit, room, objects);
 
+        if (room != null && this.getBaseItem() != null && this.getBaseItem().getName() != null
+                && this.getBaseItem().getName().startsWith("boutique_changing")
+                && "1".equals(this.getExtradata())) {
+            this.setExtradata("0");
+            this.needsUpdate(true);
+            room.updateItemState(this);
+        }
+
         if (roomUnit != null) {
             if (this.getBaseItem().getEffectF() > 0 || this.getBaseItem().getEffectM() > 0) {
                 int nextEffectM = 0;
@@ -192,6 +200,15 @@ public class InteractionDefault extends HabboItem {
 
     public boolean canToggle(Habbo habbo, Room room) {
         if (room.hasRights(habbo)) return true;
+
+        if (habbo != null && habbo.getRoomUnit() != null && habbo.getRoomUnit().getCurrentLocation() != null
+                && this.getBaseItem() != null && this.getBaseItem().getName() != null
+                && this.getBaseItem().getName().startsWith("boutique_changing")) {
+            RoomTile loc = habbo.getRoomUnit().getCurrentLocation();
+            if (Math.abs(loc.x - this.getX()) <= 2 && Math.abs(loc.y - this.getY()) <= 2) {
+                return true;
+            }
+        }
 
         if (!habbo.getHabboStats().isRentingSpace()) return false;
 

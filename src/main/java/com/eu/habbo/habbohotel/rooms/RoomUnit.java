@@ -286,6 +286,13 @@ public class RoomUnit {
                 }
             }
 
+            if (room.getLayout() != null && room.getLayout().isBlockedByChangingBooth(this.getCurrentLocation(), next)) {
+                this.setGoalLocation(this.currentLocation);
+                this.status.remove(RoomUnitStatus.MOVE);
+                room.sendComposer(new RoomUserStatusComposer(this).compose());
+                return false;
+            }
+
             HabboItem habboItem = room.getTopItemAt(this.getX(), this.getY());
             if (habboItem != null) {
                 if (habboItem != item || !RoomLayout.pointInSquare(habboItem.getX(), habboItem.getY(), habboItem.getX() + habboItem.getBaseItem().getWidth() - 1, habboItem.getY() + habboItem.getBaseItem().getLength() - 1, next.x, next.y))
