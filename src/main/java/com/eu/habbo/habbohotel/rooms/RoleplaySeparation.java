@@ -204,23 +204,6 @@ public final class RoleplaySeparation {
                 upd.executeUpdate();
             } catch (SQLException e) {
                 LOGGER.warn("Failed to apply RP rest tick for user {}", userId, e);
-                return;
-            }
-
-            if (habbo.isOnline()) {
-                int newEnergy = st.energy + energyGain;
-                int newHp = st.hp + hpGain;
-                if (newEnergy >= st.maxEnergy && (!isLaying || newHp >= st.maxHp)) {
-                    habbo.whisper(isLaying ? "Has recuperado toda tu energía y salud descansando." : "Has recuperado toda tu energía descansando.", RoomChatMessageBubbles.getBubble(33));
-                } else {
-                    StringBuilder gainText = new StringBuilder();
-                    if (energyGain > 0) gainText.append("+").append(energyGain).append(" Energía");
-                    if (hpGain > 0) {
-                        if (gainText.length() > 0) gainText.append(", ");
-                        gainText.append("+").append(hpGain).append(" Vida");
-                    }
-                    habbo.whisper((isLaying ? "Descansando en la cama (" : "Descansando sentado (") + gainText + ").", RoomChatMessageBubbles.getBubble(33));
-                }
             }
         });
     }
