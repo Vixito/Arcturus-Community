@@ -327,12 +327,24 @@ public class PluginManager {
             }
         }
 
+        boolean isRpUserEvent = (event instanceof com.eu.habbo.plugin.events.users.UserEvent)
+            && ((com.eu.habbo.plugin.events.users.UserEvent) event).habbo != null
+            && ((com.eu.habbo.plugin.events.users.UserEvent) event).habbo.isRoleplaySession();
+
         TObjectHashIterator<HabboPlugin> iterator = this.plugins.iterator();
         while (iterator.hasNext()) {
             try {
                 HabboPlugin plugin = iterator.next();
 
                 if (plugin != null) {
+                    if (isRpUserEvent) {
+                        String pName = (plugin.configuration != null && plugin.configuration.name != null) ? plugin.configuration.name.toLowerCase() : "";
+                        String pClass = plugin.getClass().getName().toLowerCase();
+                        if (pName.contains("battlepass") || pClass.contains("battlepass")) {
+                            continue;
+                        }
+                    }
+
                     THashSet<Method> methods = plugin.registeredEvents.get(event.getClass().asSubclass(Event.class));
 
                     if (methods != null) {
