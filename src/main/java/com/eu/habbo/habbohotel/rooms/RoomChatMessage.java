@@ -204,7 +204,7 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
     }
 
     public void filter() {
-        if (!this.habbo.getHabboStats().hasActiveClub()) {
+        if (!this.habbo.isRoleplaySession() && !this.habbo.getHabboStats().hasActiveClub()) {
             for (String chatColor : chatColors) {
                 this.message = this.message.replace(chatColor, "");
             }
