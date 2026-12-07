@@ -26,7 +26,7 @@ public class ExecuteCommand extends RCONMessage<ExecuteCommand.JSONExecuteComman
             }
 
 
-            CommandHandler.handleCommand(habbo.getClient(), json.command);
+            CommandHandler.handleCommand(habbo.getClient(), json.command, true);
         } catch (Exception e) {
             this.status = STATUS_ERROR;
             LOGGER.error("Caught exception", e);

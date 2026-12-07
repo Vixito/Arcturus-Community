@@ -7,6 +7,10 @@ public class EnableEffectEvent extends MessageHandler {
     public void handle() throws Exception {
         int effectId = this.packet.readInt();
 
+        if (effectId > 0 && this.client.getHabbo() != null && this.client.getHabbo().isRoleplaySession()) {
+            return;
+        }
+
         if (effectId > 0) {
             if (this.client.getHabbo().getInventory().getEffectsComponent().ownsEffect(effectId)) {
                 this.client.getHabbo().getInventory().getEffectsComponent().enableEffect(effectId);

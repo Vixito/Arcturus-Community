@@ -40,6 +40,11 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
+        if (this.client.getHabbo() != null && this.client.getHabbo().isRoleplaySession()) {
+            this.client.sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
+            this.client.getHabbo().whisper("En Ciudad Habbten RP las compras se realizan en las tiendas físicas y el Centro Comercial.", com.eu.habbo.habbohotel.rooms.RoomChatMessageBubbles.ALERT);
+            return;
+        }
         if (Emulator.getIntUnixTimestamp() - this.client.getHabbo().getHabboStats().lastGiftTimestamp >= CatalogManager.PURCHASE_COOLDOWN) {
             this.client.getHabbo().getHabboStats().lastGiftTimestamp = Emulator.getIntUnixTimestamp();
             if (ShutdownEmulator.timestamp > 0) {

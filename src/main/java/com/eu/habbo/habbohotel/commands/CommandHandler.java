@@ -65,7 +65,44 @@ public class CommandHandler {
     }
 
 
+    private static boolean isBlockedInRoleplayChat(Command command) {
+        return (command instanceof EnableCommand)
+            || (command instanceof HandItemCommand)
+            || (command instanceof MoonwalkCommand)
+            || (command instanceof FacelessCommand)
+            || (command instanceof FastwalkCommand)
+            || (command instanceof TeleportCommand)
+            || (command instanceof HabnamCommand)
+            || (command instanceof KillCommand)
+            || (command instanceof PullCommand)
+            || (command instanceof PushCommand)
+            || (command instanceof SuperPullCommand)
+            || (command instanceof MimicCommand)
+            || (command instanceof SearchFurniCommand)
+            || (command instanceof RoomEffectCommand)
+            || (command instanceof RoomItemCommand)
+            || (command instanceof FurniCommand)
+            || (command instanceof GiftCommand)
+            || (command instanceof CreditsCommand)
+            || (command instanceof PointsCommand)
+            || (command instanceof PixelCommand)
+            || (command instanceof RoomPixelsCommand)
+            || (command instanceof BadgeCommand)
+            || (command instanceof MassBadgeCommand)
+            || (command instanceof MassCreditsCommand)
+            || (command instanceof MassGiftCommand)
+            || (command instanceof MassPointsCommand)
+            || (command instanceof MassPixelsCommand)
+            || (command instanceof RoomBadgeCommand)
+            || (command instanceof ControlCommand)
+            || (command instanceof TransformCommand);
+    }
+
     public static boolean handleCommand(GameClient gameClient, String commandLine) {
+        return handleCommand(gameClient, commandLine, false);
+    }
+
+    public static boolean handleCommand(GameClient gameClient, String commandLine, boolean fromRcon) {
         if (gameClient != null) {
             if (commandLine.startsWith(":")) {
                 commandLine = commandLine.replaceFirst(":", "");
@@ -76,6 +113,31 @@ public class CommandHandler {
                     for (Command command : commands.values()) {
                         for (String s : command.keys) {
                             if (s.toLowerCase().equals(parts[0].toLowerCase())) {
+                                if (!fromRcon && gameClient.getHabbo() != null && gameClient.getHabbo().isRoleplaySession()) {
+                                    if (isBlockedInRoleplayChat(command)) {
+                                        gameClient.getHabbo().whisper("Este comando está desactivado en Ciudad Habbten RP. Consigue vehículos y artículos en las tiendas de la ciudad.", RoomChatMessageBubbles.ALERT);
+                                        return true;
+                                    }
+                                    if (command instanceof DanceCommand) {
+                                        int danceArg = 1;
+                                        if (parts.length >= 2) {
+                                            try { danceArg = Integer.parseInt(parts[1]); } catch (Exception ignored) {}
+                                        }
+                                        if (danceArg > 0) {
+                                            com.eu.habbo.habbohotel.rooms.RoleplaySeparation.RpCharState st = com.eu.habbo.habbohotel.rooms.RoleplaySeparation.getCharacterState(gameClient.getHabbo().getHabboInfo().getId());
+                                            if (st != null) {
+                                                if (st.isCuffed() || st.isJailed() || st.isHospitalized()) {
+                                                    gameClient.getHabbo().whisper("No puedes bailar en tu estado actual.", RoomChatMessageBubbles.ALERT);
+                                                    return true;
+                                                }
+                                                if (st.energy < 10) {
+                                                    gameClient.getHabbo().whisper("Estás demasiado agotado (" + st.energy + "/10 de Energía) para bailar.", RoomChatMessageBubbles.ALERT);
+                                                    return true;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 boolean succes = false;
                                 if (command.permission == null || gameClient.getHabbo().hasPermission(command.permission, gameClient.getHabbo().getHabboInfo().getCurrentRoom() != null && (gameClient.getHabbo().getHabboInfo().getCurrentRoom().hasRights(gameClient.getHabbo())) || gameClient.getHabbo().hasPermission(Permission.ACC_PLACEFURNI) || (gameClient.getHabbo().getHabboInfo().getCurrentRoom() != null && gameClient.getHabbo().getHabboInfo().getCurrentRoom().getGuildId() > 0 && gameClient.getHabbo().getHabboInfo().getCurrentRoom().getGuildRightLevel(gameClient.getHabbo()).isEqualOrGreaterThan(RoomRightLevels.GUILD_RIGHTS)))) {
                                     try {
