@@ -4158,7 +4158,10 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     public void giveEffect(RoomUnit roomUnit, int effectId, int duration) {
        if(roomUnit == null) return;
 
-        Habbo habbo = roomUnit.getRoom().getHabbo(roomUnit);
+        Habbo habbo = this.getHabbo(roomUnit);
+        if(habbo == null && roomUnit.getRoom() != null) {
+            habbo = roomUnit.getRoom().getHabbo(roomUnit);
+        }
         
         if(habbo == null) return;
 
