@@ -94,12 +94,14 @@ public class RoomPlaceItemEvent extends MessageHandler {
             FurnitureMovementError error = room.canPlaceFurnitureAt(item, this.client.getHabbo(), tile, rotation);
 
             if (!error.equals(FurnitureMovementError.NONE)) {
+                System.out.println("[DBGPLACE] canPlace fail item=" + itemId + " at " + x + "," + y + " rot=" + rotation + " err=" + error.name() + " tileState=" + tile.state + " unit=" + this.client.getHabbo().getRoomUnit().getX() + "," + this.client.getHabbo().getRoomUnit().getY() + " rights=" + room.hasRights(this.client.getHabbo()));
                 this.client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, error.errorCode));
                 return;
             }
 
             error = room.placeFloorFurniAt(item, tile, rotation, this.client.getHabbo());
             if (!error.equals(FurnitureMovementError.NONE)) {
+                System.out.println("[DBGPLACE] placeFloor fail item=" + itemId + " at " + x + "," + y + " rot=" + rotation + " err=" + error.name() + " tileState=" + tile.state + " unit=" + this.client.getHabbo().getRoomUnit().getX() + "," + this.client.getHabbo().getRoomUnit().getY() + " fits=" + room.furnitureFitsAt(tile, item, rotation) + " habbosAt=" + room.hasHabbosAt(x, y) + " stack=" + item.canStackAt(room, java.util.Collections.singletonList(org.apache.commons.math3.util.Pair.create(tile, room.getItemsAt(tile)))));
                 this.client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, error.errorCode));
                 return;
             }
