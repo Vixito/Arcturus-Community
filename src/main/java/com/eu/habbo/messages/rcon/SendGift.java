@@ -4,6 +4,7 @@ import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.items.Item;
 import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.habbohotel.users.HabboItem;
+import com.eu.habbo.messages.outgoing.inventory.AddHabboItemComposer;
 import com.eu.habbo.messages.outgoing.inventory.InventoryRefreshComposer;
 import com.google.gson.Gson;
 import org.slf4j.Logger;
@@ -71,6 +72,20 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
             return;
         }
 
+        if (json.ecotron && habbo != null && Emulator.getGameEnvironment().getCatalogManager().ecotronItem != null) {
+            HabboItem box = Emulator.getGameEnvironment().getItemManager().handleRecycle(habbo, String.valueOf(baseItem.getId()));
+            if (box == null) {
+                this.status = RCONMessage.STATUS_ERROR;
+                this.message = "Failed to create ecotron box";
+                return;
+            }
+            habbo.getInventory().getItemsComponent().addItem(box);
+            habbo.getClient().sendResponse(new AddHabboItemComposer(box));
+            habbo.getClient().sendResponse(new InventoryRefreshComposer());
+            this.message = Emulator.getTexts().getValue("commands.succes.cmd_gift").replace("%username%", username).replace("%itemname%", box.getBaseItem().getName());
+            return;
+        }
+
         HabboItem item = Emulator.getGameEnvironment().getItemManager().createItem(0, baseItem, 0, 0, "");
         Item giftItem = Emulator.getGameEnvironment().getItemManager().getItem((Integer) Emulator.getGameEnvironment().getCatalogManager().giftFurnis.values().toArray()[Emulator.getRandom().nextInt(Emulator.getGameEnvironment().getCatalogManager().giftFurnis.size())]);
 
@@ -95,5 +110,8 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
 
 
         public String message = "";
+
+
+        public boolean ecotron = false;
     }
 }

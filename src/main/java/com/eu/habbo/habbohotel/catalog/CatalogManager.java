@@ -221,7 +221,8 @@ public class CatalogManager {
 
         this.initialize();
 
-        this.ecotronItem = Emulator.getGameEnvironment().getItemManager().getItem("ecotron_box");
+        Item maticBox = Emulator.getGameEnvironment().getItemManager().getItem("matic_box");
+        this.ecotronItem = maticBox != null ? maticBox : Emulator.getGameEnvironment().getItemManager().getItem("ecotron_box");
 
         LOGGER.info("Catalog Manager -> Loaded! (" + (System.currentTimeMillis() - millis) + " MS)");
     }
