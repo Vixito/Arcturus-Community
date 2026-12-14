@@ -48,7 +48,7 @@ public class RoomVariableManager {
         this.loadTimestamp = System.currentTimeMillis();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-             PreparedStatement statement = connection.prepareStatement("SELECT user_id, var_name, var_value FROM room_variables WHERE room_id = ?")) {
+             PreparedStatement statement = connection.prepareStatement("SELECT user_id, var_name, var_value, UNIX_TIMESTAMP(created_at) AS created_ts, UNIX_TIMESTAMP(updated_at) AS updated_ts FROM room_variables WHERE room_id = ?")) {
             statement.setInt(1, this.room.getId());
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
@@ -56,14 +56,20 @@ public class RoomVariableManager {
                     String varName = set.getString("var_name").toLowerCase().trim();
                     int varValue = 0;
                     try {
-                        varValue = Integer.parseInt(set.getString("var_value"));
+                        long rawVal = set.getLong("var_value");
+                        varValue = (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, rawVal));
                     } catch (Exception ignored) {
                         try {
-                            varValue = set.getInt("var_value");
+                            varValue = Integer.parseInt(set.getString("var_value"));
                         } catch (Exception ignored2) {}
                     }
 
-                    RoomVariable rv = new RoomVariable(varName, varValue, true, true);
+                    long createdMs = set.getLong("created_ts") * 1000L;
+                    long updatedMs = set.getLong("updated_ts") * 1000L;
+                    if (createdMs <= 0L) createdMs = System.currentTimeMillis();
+                    if (updatedMs <= 0L) updatedMs = createdMs;
+
+                    RoomVariable rv = new RoomVariable(varName, varValue, true, true, createdMs, updatedMs);
                     if (userId == 0) {
                         this.roomVariables.put(varName, rv);
                     } else if (userId > 0) {
@@ -312,6 +318,69 @@ public class RoomVariableManager {
 
     public void clearContextVariables() {
         this.contextVariables.get().clear();
+    }
+
+    public void applyExternalSet(String name, int entityId, VariableScope scope, int value) {
+        if (name == null || name.trim().isEmpty()) return;
+        String key = name.toLowerCase().trim();
+        int oldValue = getVariable(key, entityId, scope, null, null, null);
+        RoomVariable existing = getRoomVariable(key, entityId, scope);
+
+        if (existing != null) {
+            existing.setValue(value);
+            existing.setHasValue(true);
+            existing.setPermanent(true);
+        } else {
+            RoomVariable newVar = new RoomVariable(key, value, true, true);
+            switch (scope) {
+                case USER:
+                    if (entityId > 0) {
+                        this.userVariables.computeIfAbsent(entityId, k -> new ConcurrentHashMap<>()).put(key, newVar);
+                    }
+                    break;
+                case FURNI:
+                    if (entityId > 0) {
+                        this.furniVariables.computeIfAbsent(entityId, k -> new ConcurrentHashMap<>()).put(key, newVar);
+                    }
+                    break;
+                case ROOM:
+                default:
+                    this.roomVariables.put(key, newVar);
+                    break;
+            }
+        }
+
+        if (oldValue != value && this.room != null) {
+            RoomUnit triggerUnit = null;
+            if (scope == VariableScope.USER && entityId > 0) {
+                Habbo online = this.room.getHabbo(entityId);
+                if (online != null) triggerUnit = online.getRoomUnit();
+            }
+            WiredHandler.handle(WiredTriggerType.VARIABLE_CHANGED, triggerUnit, this.room, new Object[]{ key, entityId, oldValue, value });
+        }
+    }
+
+    public void applyExternalRemove(String name, int entityId, VariableScope scope) {
+        if (name == null || name.trim().isEmpty()) return;
+        String key = name.toLowerCase().trim();
+        switch (scope) {
+            case USER:
+                if (entityId > 0) {
+                    ConcurrentHashMap<String, RoomVariable> map = this.userVariables.get(entityId);
+                    if (map != null) map.remove(key);
+                }
+                break;
+            case FURNI:
+                if (entityId > 0) {
+                    ConcurrentHashMap<String, RoomVariable> map = this.furniVariables.get(entityId);
+                    if (map != null) map.remove(key);
+                }
+                break;
+            case ROOM:
+            default:
+                this.roomVariables.remove(key);
+                break;
+        }
     }
 
     public void dispose() {
