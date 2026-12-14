@@ -6,7 +6,12 @@ import com.eu.habbo.habbohotel.rooms.variables.RoomVariableManager;
 import com.eu.habbo.habbohotel.rooms.variables.VariableScope;
 import com.google.gson.Gson;
 
+import java.util.regex.Pattern;
+
 public class SyncRoomVariable extends RCONMessage<SyncRoomVariable.SyncRoomVariableJSON> {
+
+    private static final int MAX_VAR_NAME_LEN = 50;
+    private static final Pattern SAFE_VAR_NAME = Pattern.compile("^[a-zA-Z0-9_.\\-:]{1,50}$");
 
     public SyncRoomVariable() {
         super(SyncRoomVariableJSON.class);
@@ -42,19 +47,42 @@ public class SyncRoomVariable extends RCONMessage<SyncRoomVariable.SyncRoomVaria
             return;
         }
 
-        VariableScope scope = VariableScope.ROOM;
-        if ("user".equalsIgnoreCase(json.scope)) scope = VariableScope.USER;
-        else if ("furni".equalsIgnoreCase(json.scope)) scope = VariableScope.FURNI;
+        String rawScope = json.scope == null ? "" : json.scope.toLowerCase().trim();
+        VariableScope scope;
+        if ("room".equals(rawScope) || "global".equals(rawScope)) {
+            scope = VariableScope.ROOM;
+        } else if ("user".equals(rawScope)) {
+            scope = VariableScope.USER;
+        } else if ("furni".equals(rawScope)) {
+            scope = VariableScope.FURNI;
+        } else {
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = "invalid_scope";
+            return;
+        }
 
-        if ("set".equals(action) && json.var_name != null && !json.var_name.trim().isEmpty()) {
-            vm.applyExternalSet(json.var_name, json.entity_id, scope, json.value);
+        if (json.entity_id < 0 || (scope != VariableScope.ROOM && json.entity_id == 0)) {
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = "invalid_entity_id";
+            return;
+        }
+
+        String cleanName = json.var_name == null ? "" : json.var_name.trim().toLowerCase();
+        if (cleanName.isEmpty() || cleanName.length() > MAX_VAR_NAME_LEN || !SAFE_VAR_NAME.matcher(cleanName).matches()) {
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = "invalid_var_name";
+            return;
+        }
+
+        if ("set".equals(action)) {
+            vm.applyExternalSet(cleanName, json.entity_id, scope, json.value);
             this.status = RCONMessage.STATUS_OK;
             this.message = "updated";
             return;
         }
 
-        if ("delete".equals(action) && json.var_name != null && !json.var_name.trim().isEmpty()) {
-            vm.applyExternalRemove(json.var_name, json.entity_id, scope);
+        if ("delete".equals(action)) {
+            vm.applyExternalRemove(cleanName, json.entity_id, scope);
             this.status = RCONMessage.STATUS_OK;
             this.message = "deleted";
             return;
