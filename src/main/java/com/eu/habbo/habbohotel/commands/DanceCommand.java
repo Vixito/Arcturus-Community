@@ -16,7 +16,11 @@ public class DanceCommand extends Command {
         if (params.length == 2) {
             try {
                 int danceId = Integer.parseInt(params[1]);
-                if (danceId >= 0 && danceId <= 4) {
+                if (danceId >= 0 && danceId < DanceType.values().length) {
+                    if (danceId >= 5 && !gameClient.getHabbo().isRoleplaySession() && !gameClient.getHabbo().getHabboStats().hasActiveClub()) {
+                        gameClient.getHabbo().whisper("Este baile es exclusivo para miembros VIP.", com.eu.habbo.habbohotel.rooms.RoomChatMessageBubbles.ALERT);
+                        return true;
+                    }
                     if (gameClient.getHabbo().getRoomUnit().isInRoom()) {
                         UserIdleEvent event = new UserIdleEvent(gameClient.getHabbo(), UserIdleEvent.IdleReason.DANCE, false);
                         Emulator.getPluginManager().fireEvent(event);

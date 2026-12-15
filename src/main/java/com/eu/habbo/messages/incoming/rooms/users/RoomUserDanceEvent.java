@@ -40,6 +40,11 @@ public class RoomUserDanceEvent extends MessageHandler {
                     }
                 }
 
+                if (danceId >= 5 && !habbo.isRoleplaySession() && !habbo.getHabboStats().hasActiveClub()) {
+                    habbo.whisper("Este baile es exclusivo para miembros VIP.", com.eu.habbo.habbohotel.rooms.RoomChatMessageBubbles.ALERT);
+                    return;
+                }
+
                 if (danceId > 0 && habbo.isRoleplaySession()) {
                     com.eu.habbo.habbohotel.rooms.RoleplaySeparation.RpCharState st =
                         com.eu.habbo.habbohotel.rooms.RoleplaySeparation.getCharacterState(habbo.getHabboInfo().getId());
