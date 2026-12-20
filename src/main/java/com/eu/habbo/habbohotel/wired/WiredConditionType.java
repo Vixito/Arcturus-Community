@@ -49,7 +49,9 @@ public enum WiredConditionType {
     SELECTOR_NEIGHBORHOOD(47),
     SELECTOR_SIGNAL(48),
     FILTER_COUNT(49),
-    SELECTOR_AREA(50);
+    SELECTOR_AREA(50),
+    UI_IS_OPEN(51),
+    UI_NOT_OPEN(52);
 
     public final int code;
 

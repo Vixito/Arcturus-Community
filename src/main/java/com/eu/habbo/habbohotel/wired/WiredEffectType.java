@@ -59,7 +59,11 @@ public enum WiredEffectType {
     CLOSE_UI(57),
     PET_MOVE_TO_FURNI(58),
     PLAY_TRAX_SOUND(59),
-    CONTEXT_MENU_ITEM(60);
+    CONTEXT_MENU_ITEM(60),
+    UI_DEF_NOTIFICATION(61),
+    UI_DEF_WARNING(62),
+    UI_DEF_CONFIRMATION(63),
+    UI_DEF_KEYBOARD(64);
 
     public final int code;
 

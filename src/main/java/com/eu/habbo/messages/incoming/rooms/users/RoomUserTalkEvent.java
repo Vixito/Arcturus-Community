@@ -7,6 +7,7 @@ import com.eu.habbo.habbohotel.rooms.RoomChatMessage;
 import com.eu.habbo.habbohotel.rooms.RoomChatType;
 import com.eu.habbo.habbohotel.wired.WiredHandler;
 import com.eu.habbo.habbohotel.wired.WiredTriggerType;
+import com.eu.habbo.habbohotel.wired.WiredUiStateManager;
 import com.eu.habbo.messages.incoming.MessageHandler;
 import com.eu.habbo.plugin.events.users.UserTalkEvent;
 import org.slf4j.Logger;
@@ -38,9 +39,38 @@ public class RoomUserTalkEvent extends MessageHandler {
 
             String rawInput = message.getMessage().substring(6).trim();
             String sanitized = rawInput.replaceAll("[^a-zA-Z0-9_>:\\- ]", "");
-            if (sanitized.length() > 64) sanitized = sanitized.substring(0, 64);
+            if (sanitized.length() > 80) sanitized = sanitized.substring(0, 80);
             if (!sanitized.isEmpty()) {
-                WiredHandler.handle(WiredTriggerType.UI_INPUT, this.client.getHabbo().getRoomUnit(), room, new Object[]{ sanitized });
+                if (sanitized.startsWith("ctx:")) {
+                    String btnId = sanitized.substring(4).trim();
+                    if (!btnId.isEmpty()) {
+                        WiredHandler.handle(WiredTriggerType.CLICK_CONTEXT_MENU, this.client.getHabbo().getRoomUnit(), room, new Object[]{ btnId });
+                        WiredHandler.handle(WiredTriggerType.UI_INPUT, this.client.getHabbo().getRoomUnit(), room, new Object[]{ btnId, 0 });
+                    }
+                } else if (sanitized.startsWith("closed:")) {
+                    int uiItemId = 0;
+                    try { uiItemId = Integer.parseInt(sanitized.substring(7).trim()); } catch (Exception ignored) {}
+                    if (uiItemId > 0) {
+                        WiredUiStateManager.markClosed(room.getId(), uid, uiItemId);
+                    }
+                    WiredHandler.handle(WiredTriggerType.UI_CLOSED, this.client.getHabbo().getRoomUnit(), room, new Object[]{ uiItemId });
+                    WiredHandler.handle(WiredTriggerType.UI_INPUT, this.client.getHabbo().getRoomUnit(), room, new Object[]{ "ui > closed", uiItemId });
+                } else if (sanitized.startsWith("in:")) {
+                    // Format: in:<uiItemId>:<inputId>
+                    String rest = sanitized.substring(3);
+                    int colon = rest.indexOf(':');
+                    int uiItemId = 0;
+                    String inputId = rest;
+                    if (colon > 0) {
+                        try { uiItemId = Integer.parseInt(rest.substring(0, colon).trim()); } catch (Exception ignored) {}
+                        inputId = rest.substring(colon + 1).trim();
+                    }
+                    if (!inputId.isEmpty()) {
+                        WiredHandler.handle(WiredTriggerType.UI_INPUT, this.client.getHabbo().getRoomUnit(), room, new Object[]{ inputId, uiItemId });
+                    }
+                } else {
+                    WiredHandler.handle(WiredTriggerType.UI_INPUT, this.client.getHabbo().getRoomUnit(), room, new Object[]{ sanitized, 0 });
+                }
             }
             return;
         }

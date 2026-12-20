@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class CloseEventCommand extends Command {
     public CloseEventCommand() {
-        super("cmd_event", new String[]{"closeevent", "cerrarevento", "endevent", "finevento"});
+        super("cmd_closeevent", Emulator.getTexts().getValue("commands.keys.cmd_closeevent", "closeevent;cerrarevento;endevent;finevento").split(";"));
     }
 
     @Override

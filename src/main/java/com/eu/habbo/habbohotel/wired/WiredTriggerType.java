@@ -31,7 +31,9 @@ public enum WiredTriggerType {
     CUSTOM(13),
     STARTS_DANCING(11),
     STOPS_DANCING(11),
-    UI_INPUT(23);
+    UI_INPUT(23),
+    UI_CLOSED(24),
+    CLICK_CONTEXT_MENU(25);
 
     public final int code;
 

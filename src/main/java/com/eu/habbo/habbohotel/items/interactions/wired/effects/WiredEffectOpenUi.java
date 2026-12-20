@@ -13,6 +13,7 @@ import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.habbohotel.wired.WiredEffectType;
 import com.eu.habbo.habbohotel.wired.WiredHandler;
+import com.eu.habbo.habbohotel.wired.WiredUiStateManager;
 import com.eu.habbo.messages.ClientMessage;
 import com.eu.habbo.messages.ServerMessage;
 import com.eu.habbo.messages.incoming.wired.WiredSaveException;
@@ -21,14 +22,17 @@ import gnu.trove.map.hash.THashMap;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class WiredEffectOpenUi extends InteractionWiredEffect {
     public static final WiredEffectType type = WiredEffectType.OPEN_UI;
 
-    private String configJson = "{\"mode\":\"notification\",\"title\":\"Notificacion\",\"message\":\"\",\"btn1\":\"Aceptar\",\"btn2\":\"Cancelar\",\"keys\":\"up,down,left,right,space\",\"groupId\":\"default\",\"closeExisting\":true,\"wasdAsArrows\":true,\"repeatOnHold\":false}";
-    private int scope = 0; // 0 = triggering user, 1 = whole room
+    private final List<HabboItem> items = new ArrayList<>();
+    private int closeExisting = 1; // 1 = close existing window in same group
+    private int scope = 0;         // 0 = triggering user, 1 = whole room
 
     public WiredEffectOpenUi(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
@@ -77,56 +81,91 @@ public class WiredEffectOpenUi extends InteractionWiredEffect {
         return formatted;
     }
 
+    private String extractGroupId(String payload) {
+        if (payload == null) return "default";
+        Matcher m = Pattern.compile("\"groupId\"\\s*:\\s*\"([^\"]*)\"").matcher(payload);
+        return m.find() ? m.group(1) : "default";
+    }
+
+    private void sendUiToHabbo(Room room, Habbo target, WiredEffectUiDefinition def, Object[] stuff) {
+        if (target == null || target.getClient() == null || def == null) return;
+        String payload = interpolate(def.getConfigJson(), room, target.getRoomUnit(), target, stuff);
+        String groupId = extractGroupId(payload);
+        WiredUiStateManager.markOpen(room.getId(), target.getHabboInfo().getId(), def.getId(), groupId, this.closeExisting == 1);
+
+        THashMap<String, String> params = new THashMap<>();
+        params.put("roomId", String.valueOf(room.getId()));
+        params.put("uiItemId", String.valueOf(def.getId()));
+        params.put("closeExisting", this.closeExisting == 1 ? "1" : "0");
+        params.put("payload", payload);
+        target.getClient().sendResponse(new BubbleAlertComposer("wired.ui.open", params));
+    }
+
     @Override
     public boolean execute(RoomUnit roomUnit, Room room, Object[] stuff) {
         if (room == null) return false;
-        String payload = this.configJson != null ? this.configJson : "{}";
+        this.items.removeIf(i -> i == null || i.getRoomId() != this.getRoomId() || room.getHabboItem(i.getId()) == null);
+        if (this.items.isEmpty()) return false;
+
+        List<WiredEffectUiDefinition> defs = new ArrayList<>();
+        for (HabboItem it : this.items) {
+            if (it instanceof WiredEffectUiDefinition) defs.add((WiredEffectUiDefinition) it);
+        }
+        if (defs.isEmpty()) return false;
 
         if (this.scope == 1 || roomUnit == null) {
             for (Habbo target : room.getHabbos()) {
-                if (target == null || target.getClient() == null) continue;
-                THashMap<String, String> params = new THashMap<>();
-                params.put("roomId", String.valueOf(room.getId()));
-                params.put("itemId", String.valueOf(this.getId()));
-                params.put("payload", interpolate(payload, room, target.getRoomUnit(), target, stuff));
-                target.getClient().sendResponse(new BubbleAlertComposer("wired.ui.open", params));
+                for (WiredEffectUiDefinition def : defs) {
+                    sendUiToHabbo(room, target, def, stuff);
+                }
             }
             return true;
         }
 
         Habbo habbo = room.getHabbo(roomUnit);
-        if (habbo == null || habbo.getClient() == null) return false;
-
-        THashMap<String, String> params = new THashMap<>();
-        params.put("roomId", String.valueOf(room.getId()));
-        params.put("itemId", String.valueOf(this.getId()));
-        params.put("payload", interpolate(payload, room, roomUnit, habbo, stuff));
-        habbo.getClient().sendResponse(new BubbleAlertComposer("wired.ui.open", params));
+        if (habbo == null) return false;
+        for (WiredEffectUiDefinition def : defs) {
+            sendUiToHabbo(room, habbo, def, stuff);
+        }
         return true;
     }
 
     @Override
     public String getWiredData() {
-        return WiredHandler.getGsonBuilder().create().toJson(new JsonData(this.configJson, this.scope, this.getDelay()));
+        List<Integer> ids = new ArrayList<>();
+        for (HabboItem it : this.items) {
+            if (it != null && it.getRoomId() != 0) ids.add(it.getId());
+        }
+        return WiredHandler.getGsonBuilder().create().toJson(new JsonData(ids, this.closeExisting, this.scope, this.getDelay()));
     }
 
     @Override
     public void loadWiredData(ResultSet set, Room room) throws SQLException {
+        this.items.clear();
+        this.closeExisting = 1;
         this.scope = 0;
         this.setDelay(0);
         String wiredData = set.getString("wired_data");
         if (wiredData != null && wiredData.startsWith("{")) {
             JsonData data = WiredHandler.getGsonBuilder().create().fromJson(wiredData, JsonData.class);
             if (data != null) {
-                if (data.configJson != null && !data.configJson.isEmpty()) this.configJson = data.configJson;
+                this.closeExisting = data.closeExisting;
                 this.scope = data.scope;
                 this.setDelay(data.delay);
+                if (data.itemIds != null && room != null) {
+                    for (Integer id : data.itemIds) {
+                        HabboItem item = room.getHabboItem(id);
+                        if (item != null) this.items.add(item);
+                    }
+                }
             }
         }
     }
 
     @Override
     public void onPickUp() {
+        this.items.clear();
+        this.closeExisting = 1;
         this.scope = 0;
         this.setDelay(0);
     }
@@ -138,13 +177,17 @@ public class WiredEffectOpenUi extends InteractionWiredEffect {
 
     @Override
     public void serializeWiredData(ServerMessage message, Room room) {
+        this.items.removeIf(i -> i == null || i.getRoomId() != this.getRoomId() || room.getHabboItem(i.getId()) == null);
         message.appendBoolean(false);
-        message.appendInt(0);
-        message.appendInt(0);
+        message.appendInt(WiredHandler.MAXIMUM_FURNI_SELECTION);
+        message.appendInt(this.items.size());
+        for (HabboItem it : this.items) message.appendInt(it.getId());
+
         message.appendInt(this.getBaseItem().getSpriteId());
         message.appendInt(this.getId());
-        message.appendString(this.configJson != null ? this.configJson : "");
-        message.appendInt(1);
+        message.appendString("");
+        message.appendInt(2);
+        message.appendInt(this.closeExisting);
         message.appendInt(this.scope);
         message.appendInt(0);
         message.appendInt(this.getType().code);
@@ -155,37 +198,50 @@ public class WiredEffectOpenUi extends InteractionWiredEffect {
     @Override
     public boolean saveData(ClientMessage packet, GameClient gameClient) throws WiredSaveException {
         int intCount = packet.readInt();
+        int newClose = 1;
         int newScope = 0;
         for (int i = 0; i < intCount; i++) {
             int val = packet.readInt();
-            if (i == 0) newScope = (val == 1) ? 1 : 0;
+            if (i == 0) newClose = (val == 1) ? 1 : 0;
+            if (i == 1) newScope = (val == 1) ? 1 : 0;
         }
 
-        String raw = packet.readString();
-        if (raw == null) raw = "{}";
-        if (raw.length() > 1400) raw = raw.substring(0, 1400);
+        packet.readString();
 
         int itemCount = packet.readInt();
-        for (int i = 0; i < itemCount; i++) packet.readInt();
+        if (itemCount > Emulator.getConfig().getInt("hotel.wired.furni.selection.count", 20)) {
+            throw new WiredSaveException("Too many furni selected");
+        }
+        Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(this.getRoomId());
+        List<HabboItem> newItems = new ArrayList<>();
+        for (int i = 0; i < itemCount; i++) {
+            int itemId = packet.readInt();
+            HabboItem it = room != null ? room.getHabboItem(itemId) : null;
+            if (it != null) newItems.add(it);
+        }
 
         int delay = packet.readInt();
         if (delay > Emulator.getConfig().getInt("hotel.wired.max_delay", 20)) {
             throw new WiredSaveException("Delay too long");
         }
 
+        this.items.clear();
+        this.items.addAll(newItems);
+        this.closeExisting = newClose;
         this.scope = newScope;
-        this.configJson = raw;
         this.setDelay(delay);
         return true;
     }
 
     static class JsonData {
-        String configJson;
+        List<Integer> itemIds;
+        int closeExisting;
         int scope;
         int delay;
 
-        public JsonData(String configJson, int scope, int delay) {
-            this.configJson = configJson;
+        public JsonData(List<Integer> itemIds, int closeExisting, int scope, int delay) {
+            this.itemIds = itemIds;
+            this.closeExisting = closeExisting;
             this.scope = scope;
             this.delay = delay;
         }
