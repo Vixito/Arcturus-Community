@@ -289,6 +289,12 @@ public class ItemManager {
         this.interactionsList.add(new ItemInteraction("wf_act_teleport_red", WiredEffectTeleportTeam.class));
         this.interactionsList.add(new ItemInteraction("wf_act_teleport_green", WiredEffectTeleportTeam.class));
         this.interactionsList.add(new ItemInteraction("wf_act_teleport_yellow", WiredEffectTeleportTeam.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_open_ui", WiredEffectOpenUi.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_close_ui", WiredEffectCloseUi.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_pet_move_to", WiredEffectPetMoveToFurni.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_play_trax", WiredEffectPlayTraxSound.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_context_menu", WiredEffectContextMenuItem.class));
+        this.interactionsList.add(new ItemInteraction("wf_trg_ui_input", WiredTriggerUiInput.class));
         this.interactionsList.add(new ItemInteraction("wf_cnd_has_var", WiredConditionHasVariable.class));
         this.interactionsList.add(new ItemInteraction("wf_cnd_neg_has_var", WiredConditionNotHasVariable.class));
         this.interactionsList.add(new ItemInteraction("wf_cnd_var_age_match", WiredConditionVariableAge.class));

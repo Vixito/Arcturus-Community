@@ -9,7 +9,7 @@ public class GameCenterGameListComposer extends MessageComposer {
     @Override
     protected ServerMessage composeInternal() {
         this.response.init(Outgoing.GameCenterGameListComposer);
-        this.response.appendInt(4);//Count
+        this.response.appendInt(5);//Count
 
         this.response.appendInt(0);
         this.response.appendString("snowwar");
@@ -37,6 +37,13 @@ public class GameCenterGameListComposer extends MessageComposer {
         this.response.appendString("4f46e5");
         this.response.appendString("");
         this.response.appendString(Emulator.getConfig().getValue("images.gamecenter.battleball", "/game/swf/c_images/gamecenter_battleball/"));
+        this.response.appendString("");
+
+        this.response.appendInt(6);
+        this.response.appendString("slotcar");
+        this.response.appendString("1d4ed8");
+        this.response.appendString("");
+        this.response.appendString(Emulator.getConfig().getValue("images.gamecenter.slotcar", "/game/swf/c_images/gamecenter_slotcar/"));
         this.response.appendString("");
 
         return this.response;

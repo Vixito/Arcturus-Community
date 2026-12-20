@@ -54,7 +54,12 @@ public enum WiredEffectType {
     ROOM_MESSAGE(52),
     TOGGLE_STATE_DOWN(53),
     COLLISION_NO_MOVE(54),
-    TELEPORT_TEAM(55);
+    TELEPORT_TEAM(55),
+    OPEN_UI(56),
+    CLOSE_UI(57),
+    PET_MOVE_TO_FURNI(58),
+    PLAY_TRAX_SOUND(59),
+    CONTEXT_MENU_ITEM(60);
 
     public final int code;
 

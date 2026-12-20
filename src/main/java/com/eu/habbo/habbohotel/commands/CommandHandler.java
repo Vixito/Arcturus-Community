@@ -294,6 +294,7 @@ public class CommandHandler {
         addCommand(new EnableCommand());
         addCommand(new DanceCommand());
         addCommand(new EventCommand());
+        addCommand(new CloseEventCommand());
         addCommand(new FacelessCommand());
         addCommand(new FastwalkCommand());
         addCommand(new FilterWordCommand());

@@ -5,13 +5,18 @@ import com.eu.habbo.habbohotel.modtool.ScripterManager;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.habbohotel.rooms.RoomChatMessage;
 import com.eu.habbo.habbohotel.rooms.RoomChatType;
+import com.eu.habbo.habbohotel.wired.WiredHandler;
+import com.eu.habbo.habbohotel.wired.WiredTriggerType;
 import com.eu.habbo.messages.incoming.MessageHandler;
 import com.eu.habbo.plugin.events.users.UserTalkEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 public class RoomUserTalkEvent extends MessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(RoomUserTalkEvent.class);
+    private static final ConcurrentHashMap<Integer, Long> WIRED_UI_COOLDOWN = new ConcurrentHashMap<>();
 
 
     @Override
@@ -20,10 +25,28 @@ public class RoomUserTalkEvent extends MessageHandler {
         if (room == null)
             return;
 
+        RoomChatMessage message = new RoomChatMessage(this);
+
+        if (message.getMessage() != null && message.getMessage().startsWith("__wui:")) {
+            int uid = this.client.getHabbo().getHabboInfo().getId();
+            long now = System.currentTimeMillis();
+            Long last = WIRED_UI_COOLDOWN.get(uid);
+            if (last != null && (now - last) < 100L) {
+                return;
+            }
+            WIRED_UI_COOLDOWN.put(uid, now);
+
+            String rawInput = message.getMessage().substring(6).trim();
+            String sanitized = rawInput.replaceAll("[^a-zA-Z0-9_>:\\- ]", "");
+            if (sanitized.length() > 64) sanitized = sanitized.substring(0, 64);
+            if (!sanitized.isEmpty()) {
+                WiredHandler.handle(WiredTriggerType.UI_INPUT, this.client.getHabbo().getRoomUnit(), room, new Object[]{ sanitized });
+            }
+            return;
+        }
+
         if (!this.client.getHabbo().getHabboStats().allowTalk())
             return;
-
-        RoomChatMessage message = new RoomChatMessage(this);
 
         if (message.getMessage().length() <= RoomChatMessage.MAXIMUM_LENGTH) {
             if (Emulator.getPluginManager().fireEvent(new UserTalkEvent(this.client.getHabbo(), message, RoomChatType.TALK)).isCancelled()) {
