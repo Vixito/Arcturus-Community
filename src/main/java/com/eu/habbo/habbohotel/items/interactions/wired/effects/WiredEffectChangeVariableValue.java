@@ -3,6 +3,7 @@ package com.eu.habbo.habbohotel.items.interactions.wired.effects;
 import com.eu.habbo.habbohotel.gameclients.GameClient;
 import com.eu.habbo.habbohotel.items.Item;
 import com.eu.habbo.habbohotel.items.interactions.InteractionWiredEffect;
+import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredExtraVarFx;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.habbohotel.rooms.RoomUnit;
 import com.eu.habbo.habbohotel.rooms.variables.VariableScope;
@@ -61,6 +62,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect {
         }
 
         room.getVariableManager().modifyVariable(this.variableName, entityId, varScope, this.operation, this.operand, roomUnit, habbo, targetItem);
+        WiredExtraVarFx.broadcastForVariable(room, habbo, this.variableName);
         return true;
     }
 

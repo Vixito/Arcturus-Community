@@ -3222,6 +3222,10 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                     return;
                 }
             }
+
+            if (habbo.getRoomUnit().isSpeechHidden()) {
+                return;
+            }
         }
 
         if (!habbo.hasPermission(Permission.ACC_CHAT_NO_FLOOD)) {
@@ -4783,8 +4787,6 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
 
         if (stackHelper.isPresent()) {
             height = stackHelper.get().getExtradata().isEmpty() ? Double.parseDouble("0.0") : (Double.parseDouble(stackHelper.get().getExtradata()) / 100);
-        } else if (item == topItem) {
-            height = item.getZ();
         } else {
             height = this.getStackHeight(tile.x, tile.y, false, item);
             for(RoomTile til : occupiedTiles) {

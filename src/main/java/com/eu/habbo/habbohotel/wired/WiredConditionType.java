@@ -51,7 +51,11 @@ public enum WiredConditionType {
     FILTER_COUNT(49),
     SELECTOR_AREA(50),
     UI_IS_OPEN(51),
-    UI_NOT_OPEN(52);
+    UI_NOT_OPEN(52),
+    CINE_CAMERA_CONTROLLED(53),
+    CINE_NO_CAMERA_CONTROL(54),
+    CHEST_HAS_ITEMS(55),
+    CHEST_HAS_ITEM_TYPE(56);
 
     public final int code;
 

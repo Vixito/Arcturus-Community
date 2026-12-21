@@ -33,7 +33,13 @@ public enum WiredTriggerType {
     STOPS_DANCING(11),
     UI_INPUT(23),
     UI_CLOSED(24),
-    CLICK_CONTEXT_MENU(25);
+    CLICK_CONTEXT_MENU(25),
+    CINE_SKIP_CAMERA(26),
+    GROUP_MEMBERSHIP(27),
+    RECEIVE_MESSAGE(28),
+    RECEIVE_DATAFRAME(29),
+    TRANSACTION_COMPLETE(30),
+    TRANSACTION_FAIL(31);
 
     public final int code;
 

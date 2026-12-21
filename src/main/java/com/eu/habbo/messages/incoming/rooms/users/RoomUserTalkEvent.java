@@ -7,6 +7,7 @@ import com.eu.habbo.habbohotel.rooms.RoomChatMessage;
 import com.eu.habbo.habbohotel.rooms.RoomChatType;
 import com.eu.habbo.habbohotel.wired.WiredHandler;
 import com.eu.habbo.habbohotel.wired.WiredTriggerType;
+import com.eu.habbo.habbohotel.wired.WiredCinematicStateManager;
 import com.eu.habbo.habbohotel.wired.WiredUiStateManager;
 import com.eu.habbo.messages.incoming.MessageHandler;
 import com.eu.habbo.plugin.events.users.UserTalkEvent;
@@ -55,6 +56,9 @@ public class RoomUserTalkEvent extends MessageHandler {
                     }
                     WiredHandler.handle(WiredTriggerType.UI_CLOSED, this.client.getHabbo().getRoomUnit(), room, new Object[]{ uiItemId });
                     WiredHandler.handle(WiredTriggerType.UI_INPUT, this.client.getHabbo().getRoomUnit(), room, new Object[]{ "ui > closed", uiItemId });
+                } else if (sanitized.startsWith("cine_skip")) {
+                    WiredCinematicStateManager.setControlled(room.getId(), uid, false);
+                    WiredHandler.handle(WiredTriggerType.CINE_SKIP_CAMERA, this.client.getHabbo().getRoomUnit(), room, new Object[]{});
                 } else if (sanitized.startsWith("in:")) {
                     // Format: in:<uiItemId>:<inputId>
                     String rest = sanitized.substring(3);

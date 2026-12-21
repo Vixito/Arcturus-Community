@@ -76,7 +76,7 @@ public class WiredEffectGiveDance extends InteractionWiredEffect {
         if (wiredData != null && wiredData.startsWith("{")) {
             JsonData data = WiredHandler.getGsonBuilder().create().fromJson(wiredData, JsonData.class);
             if (data != null) {
-                this.danceId = Math.max(0, Math.min(4, data.danceId));
+                this.danceId = Math.max(0, Math.min(DanceType.values().length - 1, data.danceId));
                 this.userSource = WiredUserSourceHelper.normalizeUserSourceCode(data.userSource);
                 this.setDelay(data.delay);
             }
@@ -115,7 +115,7 @@ public class WiredEffectGiveDance extends InteractionWiredEffect {
     @Override
     public boolean saveData(ClientMessage packet, GameClient gameClient) throws WiredSaveException {
         int intCount = packet.readInt();
-        int newDanceId = intCount >= 1 ? Math.max(0, Math.min(4, packet.readInt())) : 0;
+        int newDanceId = intCount >= 1 ? Math.max(0, Math.min(DanceType.values().length - 1, packet.readInt())) : 0;
         int newUserSource = intCount >= 2 ? WiredUserSourceHelper.normalizeUserSourceCode(packet.readInt()) : 0;
         for (int i = 2; i < intCount; i++) packet.readInt();
 

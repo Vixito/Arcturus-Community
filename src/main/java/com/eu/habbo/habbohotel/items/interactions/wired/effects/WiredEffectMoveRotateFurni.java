@@ -5,6 +5,8 @@ import com.eu.habbo.habbohotel.gameclients.GameClient;
 import com.eu.habbo.habbohotel.items.ICycleable;
 import com.eu.habbo.habbohotel.items.Item;
 import com.eu.habbo.habbohotel.items.interactions.InteractionWiredEffect;
+import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredExtraMoveCarryUsers;
+import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredExtraMoveNoAnimation;
 import com.eu.habbo.habbohotel.rooms.*;
 import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.habbohotel.wired.WiredEffectType;
@@ -12,6 +14,7 @@ import com.eu.habbo.habbohotel.wired.WiredHandler;
 import com.eu.habbo.messages.ClientMessage;
 import com.eu.habbo.messages.ServerMessage;
 import com.eu.habbo.messages.outgoing.rooms.items.FloorItemOnRollerComposer;
+import com.eu.habbo.messages.outgoing.rooms.users.RoomUnitOnRollerComposer;
 import gnu.trove.set.hash.THashSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,14 +67,29 @@ public class WiredEffectMoveRotateFurni extends InteractionWiredEffect implement
                 );
             }
 
-            boolean slideAnimation = item.getRotation() == newRotation;
+            boolean noAnim = room.getRoomSpecialTypes().hasExtraType(this.getX(), this.getY(), WiredExtraMoveNoAnimation.class);
+            boolean carryUsers = room.getRoomSpecialTypes().hasExtraType(this.getX(), this.getY(), WiredExtraMoveCarryUsers.class);
+            boolean slideAnimation = !noAnim && (item.getRotation() == newRotation);
 
             FurnitureMovementError furniMoveTest = room.furnitureFitsAt(newLocation, item, newRotation, true);
             if(newLocation != null && newLocation.state != RoomTileState.INVALID && (newLocation != oldLocation || newRotation != item.getRotation()) && (furniMoveTest == FurnitureMovementError.NONE || ((furniMoveTest == FurnitureMovementError.TILE_HAS_BOTS || furniMoveTest == FurnitureMovementError.TILE_HAS_HABBOS || furniMoveTest == FurnitureMovementError.TILE_HAS_PETS) && newLocation == oldLocation))) {
+                java.util.Collection<RoomUnit> carried = (carryUsers && oldLocation != null && newLocation != oldLocation) ? new java.util.ArrayList<>(room.getRoomUnitsAt(oldLocation)) : null;
                 if(room.furnitureFitsAt(newLocation, item, newRotation, false) == FurnitureMovementError.NONE && room.moveFurniTo(item, newLocation, newRotation, null, !slideAnimation) == FurnitureMovementError.NONE) {
                     this.itemCooldowns.add(item);
                     if(slideAnimation) {
                         room.sendComposer(new FloorItemOnRollerComposer(item, null, oldLocation, oldZ, newLocation, item.getZ(), 0, room).compose());
+                    }
+                    if(carried != null && !carried.isEmpty() && newLocation.state != RoomTileState.INVALID && newLocation.state != RoomTileState.BLOCKED) {
+                        for(RoomUnit u : carried) {
+                            double prevZ = u.getZ();
+                            if(noAnim) {
+                                u.setLocation(newLocation);
+                                u.setZ(newLocation.getStackHeight());
+                                u.statusUpdate(true);
+                            } else {
+                                room.sendComposer(new RoomUnitOnRollerComposer(u, newLocation, room).compose());
+                            }
+                        }
                     }
                 }
             }

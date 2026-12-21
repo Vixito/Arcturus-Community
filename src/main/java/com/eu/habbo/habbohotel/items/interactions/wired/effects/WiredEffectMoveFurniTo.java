@@ -4,8 +4,11 @@ import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.gameclients.GameClient;
 import com.eu.habbo.habbohotel.items.Item;
 import com.eu.habbo.habbohotel.items.interactions.InteractionWiredEffect;
+import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredExtraMoveCarryUsers;
+import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredExtraMoveNoAnimation;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.habbohotel.rooms.RoomTile;
+import com.eu.habbo.habbohotel.rooms.RoomTileState;
 import com.eu.habbo.habbohotel.rooms.RoomUnit;
 import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.habbohotel.wired.WiredEffectType;
@@ -13,6 +16,7 @@ import com.eu.habbo.habbohotel.wired.WiredHandler;
 import com.eu.habbo.messages.ClientMessage;
 import com.eu.habbo.messages.ServerMessage;
 import com.eu.habbo.messages.outgoing.rooms.items.FloorItemOnRollerComposer;
+import com.eu.habbo.messages.outgoing.rooms.users.RoomUnitOnRollerComposer;
 import gnu.trove.set.hash.THashSet;
 
 import java.sql.ResultSet;
@@ -109,9 +113,36 @@ public class WiredEffectMoveFurniTo extends InteractionWiredEffect {
                                 tile = room.getLayout().getTileInFront(objectTile, this.direction, indexOffset);
                             }
 
-                            room.sendComposer(new FloorItemOnRollerComposer((HabboItem) object, null, tile, tile.getStackHeight() - ((HabboItem) object).getZ(), room).compose());
-                            refreshTiles.addAll(room.getLayout().getTilesAt(room.getLayout().getTile(((HabboItem) object).getX(), ((HabboItem) object).getY()), ((HabboItem) object).getBaseItem().getWidth(), ((HabboItem) object).getBaseItem().getLength(), ((HabboItem) object).getRotation()));
+                            boolean noAnim = room.getRoomSpecialTypes().hasExtraType(this.getX(), this.getY(), WiredExtraMoveNoAnimation.class);
+                            boolean carryUsers = room.getRoomSpecialTypes().hasExtraType(this.getX(), this.getY(), WiredExtraMoveCarryUsers.class);
+                            HabboItem moved = (HabboItem) object;
+                            RoomTile fromTile = room.getLayout().getTile(moved.getX(), moved.getY());
+                            java.util.Collection<RoomUnit> carried = (carryUsers && fromTile != null) ? new ArrayList<>(room.getRoomUnitsAt(fromTile)) : null;
+
+                            if (noAnim) {
+                                moved.setX(tile.x);
+                                moved.setY(tile.y);
+                                moved.setZ(tile.getStackHeight());
+                                moved.needsUpdate(true);
+                                room.updateItem(moved);
+                            } else {
+                                room.sendComposer(new FloorItemOnRollerComposer(moved, null, tile, tile.getStackHeight() - moved.getZ(), room).compose());
+                            }
+                            refreshTiles.addAll(room.getLayout().getTilesAt(room.getLayout().getTile(moved.getX(), moved.getY()), moved.getBaseItem().getWidth(), moved.getBaseItem().getLength(), moved.getRotation()));
                             room.updateTiles(refreshTiles);
+
+                            if (carried != null && !carried.isEmpty() && tile.state != RoomTileState.INVALID && tile.state != RoomTileState.BLOCKED) {
+                                for (RoomUnit u : carried) {
+                                    double prevZ = u.getZ();
+                                    if (noAnim) {
+                                        u.setLocation(tile);
+                                        u.setZ(tile.getStackHeight());
+                                        u.statusUpdate(true);
+                                    } else {
+                                        room.sendComposer(new RoomUnitOnRollerComposer(u, tile, room).compose());
+                                    }
+                                }
+                            }
                             this.indexOffset.put(targetItem.getId(), indexOffset);
                         }
                     }

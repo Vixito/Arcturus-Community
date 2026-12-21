@@ -24,7 +24,7 @@ public class RoomDanceCommand extends Command {
                 return true;
             }
 
-            if (danceId < 0 || danceId > 4) {
+            if (danceId < 0 || danceId >= DanceType.values().length) {
                 gameClient.getHabbo().whisper(Emulator.getTexts().getValue("commands.error.cmd_danceall.outside_bounds"), RoomChatMessageBubbles.ALERT);
                 return true;
             }

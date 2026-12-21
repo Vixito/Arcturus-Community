@@ -60,6 +60,7 @@ public class RoomUnit {
     private boolean fastWalk = false;
     private boolean statusUpdate = false;
     private boolean invisible = false;
+    private boolean speechHidden = false;
     private boolean lastCycleStatus = false;
     private boolean canLeaveRoomByDoor = true;
     private RoomUserRotation bodyRotation = RoomUserRotation.NORTH;
@@ -729,6 +730,14 @@ public class RoomUnit {
 
     public void setInvisible(boolean invisible) {
         this.invisible = invisible;
+    }
+
+    public boolean isSpeechHidden() {
+        return this.speechHidden;
+    }
+
+    public void setSpeechHidden(boolean speechHidden) {
+        this.speechHidden = speechHidden;
     }
 
     public Room getRoom() {
