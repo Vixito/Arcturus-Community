@@ -58,6 +58,29 @@ public class BadgesComponent {
             LOGGER.error("Caught SQL exception", e);
         }
 
+        // Auto-grant the user's current rank badge if missing (e.g. HABBTEN_OWNER for Dueño rank)
+        try {
+            if (habbo.getHabboInfo().getRank() != null) {
+                String rankBadge = habbo.getHabboInfo().getRank().getBadge();
+                if (rankBadge != null && !rankBadge.trim().isEmpty()) {
+                    boolean hasRankBadge = false;
+                    for (HabboBadge existing : badgesList) {
+                        if (existing.getCode().equalsIgnoreCase(rankBadge)) {
+                            hasRankBadge = true;
+                            break;
+                        }
+                    }
+                    if (!hasRankBadge) {
+                        HabboBadge newBadge = new HabboBadge(0, rankBadge, 0, habbo);
+                        newBadge.run();
+                        badgesList.add(newBadge);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Caught exception while auto-granting rank badge", e);
+        }
+
         return badgesList;
     }
 

@@ -46,7 +46,57 @@ public enum RoomChatMessageBubbles {
     UNKNOWN_42(42, "", true, false),
     UNKNOWN_43(43, "", true, false),
     UNKNOWN_44(44, "", true, false),
-    UNKNOWN_45(45, "", true, false);
+    UNKNOWN_45(45, "", true, false),
+    CUSTOM_101(101, "", true, true),
+    CUSTOM_102(102, "", true, true),
+    CUSTOM_103(103, "", true, true),
+    CUSTOM_104(104, "", true, true),
+    CUSTOM_105(105, "", true, true),
+    CUSTOM_106(106, "", true, true),
+    CUSTOM_107(107, "", true, true),
+    CUSTOM_108(108, "", true, true),
+    CUSTOM_109(109, "", true, true),
+    CUSTOM_110(110, "", true, true),
+    CUSTOM_111(111, "", true, true),
+    CUSTOM_112(112, "", true, true),
+    CUSTOM_113(113, "", true, true),
+    CUSTOM_114(114, "", true, true),
+    CUSTOM_115(115, "", true, true),
+    CUSTOM_116(116, "", true, true),
+    CUSTOM_117(117, "", true, true),
+    CUSTOM_118(118, "", true, true),
+    CUSTOM_119(119, "", true, true),
+    CUSTOM_120(120, "", true, true),
+    CUSTOM_121(121, "", true, true),
+    CUSTOM_122(122, "", true, true),
+    CUSTOM_123(123, "", true, true),
+    CUSTOM_124(124, "", true, true),
+    CUSTOM_125(125, "", true, true),
+    CUSTOM_126(126, "", true, true),
+    CUSTOM_127(127, "", true, true),
+    CUSTOM_128(128, "", true, true),
+    CUSTOM_129(129, "", true, true),
+    CUSTOM_130(130, "", true, true),
+    CUSTOM_131(131, "", true, true),
+    CUSTOM_132(132, "", true, true),
+    CUSTOM_133(133, "", true, true),
+    CUSTOM_134(134, "", true, true),
+    CUSTOM_135(135, "", true, true),
+    CUSTOM_136(136, "", true, true),
+    CUSTOM_137(137, "", true, true),
+    CUSTOM_138(138, "", true, true),
+    CUSTOM_139(139, "", true, true),
+    CUSTOM_140(140, "", true, true),
+    CUSTOM_141(141, "", true, true),
+    CUSTOM_142(142, "", true, true),
+    CUSTOM_143(143, "", true, true),
+    CUSTOM_144(144, "", true, true),
+    CUSTOM_145(145, "", true, true),
+    CUSTOM_146(146, "", true, true),
+    CUSTOM_147(147, "", true, true),
+    CUSTOM_148(148, "", true, true),
+    CUSTOM_149(149, "", true, true),
+    CUSTOM_150(150, "", true, true);
 
     private final int type;
     private final String permission;
@@ -60,12 +110,16 @@ public enum RoomChatMessageBubbles {
         this.triggersTalkingFurniture = triggersTalkingFurniture;
     }
 
-    public static RoomChatMessageBubbles getBubble(int bubbleId) {
-        try {
-            return values()[bubbleId];
-        } catch (Exception e) {
-            return NORMAL;
+    private static final java.util.Map<Integer, RoomChatMessageBubbles> BY_TYPE = new java.util.HashMap<>();
+
+    static {
+        for (RoomChatMessageBubbles b : values()) {
+            BY_TYPE.put(b.type, b);
         }
+    }
+
+    public static RoomChatMessageBubbles getBubble(int bubbleId) {
+        return BY_TYPE.getOrDefault(bubbleId, NORMAL);
     }
 
     public int getType() {
